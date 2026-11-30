@@ -1,0 +1,238 @@
+<!doctype html>
+<!--
+  Őrök a ködben — interaktív kísérlet: mikor tud többet a csoport, mint a tagjai
+  © 2026 Csaplár Dániel · CC BY-NC-SA 4.0
+  https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu
+-->
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Őrök a ködben: mikor tud többet a csoport, mint a tagjai · AI-tananyagok</title>
+<meta name="description" content="Interaktív kísérlet: öt apró neurális háló zajos csatornán üzen egymásnak, és a böngésződben tanul. Megmérheted, mennyi jelnek kell átjutnia ahhoz, hogy a csoport megoldja, amit egyedül egyikük sem tud.">
+<meta name="author" content="Csaplár Dániel">
+<link rel="canonical" href="https://ailessons.hu/orok-a-kodben/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="hu_HU">
+<meta property="og:site_name" content="AI-tananyagok">
+<meta property="og:url" content="https://ailessons.hu/orok-a-kodben/">
+<meta property="og:title" content="Őrök a ködben: mikor tud többet a csoport, mint a tagjai">
+<meta property="og:description" content="Interaktív kísérlet: öt apró neurális háló zajos csatornán üzen egymásnak, és a böngésződben tanul. Mennyi jelnek kell átjutnia, hogy a csoport megoldja, amit egyedül egyikük sem tud?">
+<meta property="og:image" content="https://ailessons.hu/orok-a-kodben/poszter.jpg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Az Őrök a ködben kísérlet: öt világító pont körben, köztük arany és fehér részecskefolyamok a ködben">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0c0e'/><path d='M16 5v22' stroke='%23e8b44c' stroke-width='3' stroke-linecap='round'/><rect x='6' y='9' width='7' height='5' fill='none' stroke='%23eceae4' stroke-width='1.5'/><rect x='19' y='18' width='7' height='5' fill='none' stroke='%23eceae4' stroke-width='1.5'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght,CRSV,SHRP@-12..0,100..900,0..1,0..100&family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&display=swap" rel="stylesheet">
+<script>var t=null;try{t=localStorage.getItem('ait-theme')}catch(e){}document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')</script>
+<link rel="stylesheet" href="/assets/ait.css">
+<link rel="stylesheet" href="/assets/tananyag.css">
+<style>
+/* Őrök a ködben — csak tokenek. A jelenet éjszakai kép: világos módban is a sötét tokenkészletet kapja (data-theme="dark" a tárolón). */
+.m-hero h1{max-width:14ch}
+.m-hero{border-bottom:0;padding-bottom:36px}
+.k-scene{background:var(--bg)}
+#scene{display:block;width:100%;touch-action:manipulation;cursor:pointer}
+.k-col{max-width:820px}
+.k-keys{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding-top:14px;font:450 14px/1.5 var(--font-disp);color:var(--ink-2)}
+.k-key{display:inline-flex;align-items:center;gap:7px}
+.k-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.k-intro{padding-top:var(--s-6,48px)}
+.k-sec{padding-top:var(--s-7,96px)}
+.k-sec>h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+.k-sec>*+*{margin-top:16px}
+.k-hint{font:450 15px/1.55 var(--font-disp);color:var(--ink-2);margin:0;max-width:60ch}
+.k-row{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.k-row .pill{min-height:44px}
+.pill.k-go{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.pill:disabled{opacity:.55;cursor:default}
+.k-seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k-seg button{border:1px solid var(--line-2);background:none;border-radius:var(--r-1,4px);padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:560 15px/1.3 var(--font-disp)}
+.k-seg button span{font-weight:400;font-size:13.5px;color:var(--ink-2)}
+.k-seg button[aria-pressed="true"]{border-color:var(--gold);background:var(--gold-wash)}
+.k-fog{display:grid;gap:2px}
+.k-fogtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font:450 15px/1.5 var(--font-disp);color:var(--ink-2)}
+.k-fog label{font:560 17px/1.4 var(--font-disp);color:var(--ink)}
+.k-fog b{font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums}
+.k-fog input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin:0}
+.k-fog input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line-2)}
+.k-fog input[type=range]::-moz-range-track{height:3px;background:var(--line-2)}
+.k-fog input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;margin-top:-11px;background:var(--gold);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--gold)}
+.k-fog input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--gold);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--gold)}
+.k-ends{display:flex;justify-content:space-between;font:450 13.5px/1.4 var(--font-disp);color:var(--ink-3)}
+.k-stats{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;padding:8px 0;font-family:var(--font-disp)}
+@media (min-width:640px){.k-stats{grid-template-columns:1.3fr 1fr 1fr 1fr}}
+.k-stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.k-stat .k-num{font-weight:400;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.k-stat .k-lab{font-weight:450;font-size:13.5px;color:var(--ink-2);line-height:1.3}
+.k-stat.k-main .k-num{color:var(--gold);font-size:54px;font-weight:560}
+.k-status{font:450 14.5px/1 var(--font-disp);color:var(--ink-2);display:inline-flex;gap:8px;align-items:center;padding-left:4px}
+.k-status i{width:8px;height:8px;border-radius:50%;background:var(--line-2);display:inline-block}
+.k-status.is-run i{background:var(--gold)} .k-status.is-done i{background:var(--ok)}
+.k-more summary{cursor:pointer;font:450 15px/1.4 var(--font-disp);color:var(--ink-2);padding:6px 0}
+.k-form{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0 14px}
+@media (min-width:640px){.k-form{grid-template-columns:2fr 1fr 1fr}}
+.k-form label{display:flex;flex-direction:column;gap:5px;font:450 14px/1.4 var(--font-disp);color:var(--ink-2)}
+.k-form select{border:1px solid var(--line-2);background:var(--bg);border-radius:var(--r-1,4px);padding:8px 10px;min-height:44px;color:var(--ink);min-width:0;font:450 16px/1.3 var(--font-disp)}
+.k-legend{display:flex;flex-wrap:wrap;gap:6px 20px;font:450 14px/1.4 var(--font-disp);color:var(--ink-2)}
+.k-legend span{display:inline-flex;align-items:center;gap:8px}
+.k-sw{width:20px;height:0;border-top:3px solid var(--gold);display:inline-block}
+.k-sw.k-alt{border-top-color:var(--ink)} .k-sw.k-dash{border-top:2px dashed var(--ink-3)}
+.k-chart{display:block;width:100%;height:210px}
+.k-chart.k-tall{height:320px}
+#inf{display:block;max-width:100%}
+.k-big{font:450 16px/1.4 var(--font-disp);color:var(--ink-2);margin:0}
+.k-big b{font-weight:560;font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+.k-bars{display:grid;gap:9px}
+.k-bar{display:grid;grid-template-columns:96px minmax(0,1fr) 48px;gap:10px;align-items:center;font:450 14.5px/1.3 var(--font-disp);color:var(--ink-2)}
+.k-bar .k-tr{height:6px;background:var(--bg-3)}
+.k-bar .k-tr i{display:block;height:100%;background:var(--ink)}
+.k-bar .k-n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.k-sig{display:grid;gap:5px 6px;justify-content:start;align-items:center;font:450 13.5px/1.3 var(--font-disp);color:var(--ink-2);overflow-x:auto}
+.k-sig .k-c{height:26px;min-width:22px}
+.k-sig .k-gap{width:10px}
+.k-verdict p{margin:0 0 .5em}
+.k-verdict b{font-family:var(--font-disp);font-weight:600;color:var(--gold)}
+.k-two{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media (min-width:780px){.k-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px}}
+.k-list{margin:0;padding-left:1.2em;max-width:var(--measure,64ch)}
+.k-list li{margin:0 0 .6em}
+.k-end{padding-bottom:var(--s-7,96px)}
+.k-keys,.k-seg,.k-stats,.k-legend,.k-bar,.k-hint,.k-fog{-webkit-hyphens:none;hyphens:none}
+</style>
+</head>
+<body>
+<header class="top fixed">
+  <a class="brand" href="/">AI-tananyagok</a>
+  <nav aria-label="Navigáció"><a href="/#minden">Minden anyag</a><a class="wide" href="#kuszob">A küszöbmérés</a><a class="wide" href="#mit-mer">Mit mér</a></nav>
+  <button class="theme" type="button" data-theme-toggle aria-label="Színtéma váltása"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+</header>
+
+<main class="page-top">
+<div class="lesson-wrap">
+  <a class="crumb" href="/">Vissza az AI-tananyagokhoz</a>
+  <section class="m-hero" aria-label="Bevezető">
+    <div>
+      <h1>Őrök a ködben</h1>
+      <p class="lede">Mennyi jelnek kell átjutnia a zajon ahhoz, hogy egy csoport megoldjon valamit, amit a tagjai egyedül nem tudnak?</p>
+      <p class="facts">Interaktív kísérlet · a böngésződben tanul és fut, telepítés nélkül</p>
+    </div>
+  </section>
+</div>
+
+<div class="k-scene" id="sceneWrap" data-theme="dark">
+  <canvas id="scene" tabindex="0" aria-label="Öt őr körben, köztük fényjelek. Koppints egy őrre az elnémításához."></canvas>
+</div>
+
+<div class="lesson-wrap">
+<div class="k-col">
+  <div class="k-keys">
+    <span class="k-key"><i class="k-dot" style="background:var(--gold)"></i>ég a lámpája</span>
+    <span class="k-key"><i class="k-dot" style="background:var(--gold);width:6px;height:6px"></i><i class="k-dot" style="background:var(--ink);width:6px;height:6px"></i>üzenetek</span>
+    <span class="k-key"><i class="k-dot" style="border:2px solid var(--ok)"></i>jó válasz</span>
+    <span class="k-key"><i class="k-dot" style="border:2px solid var(--alert)"></i>rossz válasz</span>
+    <span class="k-key">A gyűrű hossza a válasz magabiztossága. Koppints egy őrre, hogy elnémítsd.</span>
+  </div>
+
+  <section class="k-intro" aria-label="Mi ez">
+    <p>Minden őr egy apró neurális háló, és egyetlen dolgot lát: a saját lámpája ég vagy nem. A csoportnak azt kell megmondania, páros vagy páratlan számú lámpa ég. Ehhez az összes lámpa állapota kell, ezért az őrök néhány körben üzennek egymásnak.</p>
+    <p>A csatorna zajos, ez a köd: minél sűrűbb, annál kevesebb jut át egy üzenetből. Azt, hogy mit érdemes küldeni, senki nem írta elő. A hálók tanulás közben alakítják ki, az oldal megnyitása óta itt, a böngésződben.</p>
+  </section>
+
+  <section class="k-sec" aria-labelledby="h-vez">
+    <h2 id="h-vez">Állítsd a ködöt</h2>
+    <div class="k-fog">
+      <div class="k-fogtop"><label for="fog">Köd</label><span>üzenetenként legfeljebb <b id="bitsT"></b> jut át</span></div>
+      <input type="range" id="fog" min="0.1" max="5" step="0.05" value="2">
+      <div class="k-ends"><span>sok zaj</span><span>kevés zaj</span></div>
+    </div>
+    <div class="k-seg" id="topo">
+      <button type="button" data-k="ring" aria-pressed="false">Csak a két szomszédnak<span>mindenki a mellette állóknak üzen</span></button>
+      <button type="button" data-k="all" aria-pressed="false">Mindenki mindenkinek<span>minden őr minden másiknak üzen</span></button>
+    </div>
+    <div class="k-row">
+      <button type="button" class="pill k-go" id="run">Indítás</button>
+      <button type="button" class="pill" id="reset">Újrakezdés</button>
+      <button type="button" class="pill" id="next">Másik eset</button>
+      <span class="k-status" id="status"><i></i><span id="statusT"></span></span>
+    </div>
+    <div class="k-stats">
+      <div class="k-stat k-main"><span class="k-num" id="tGrp">–</span><span class="k-lab">a csoport többségi szavazata eltalálja</span></div>
+      <div class="k-stat"><span class="k-num" id="tInd">–</span><span class="k-lab">egy őr átlagosan</span></div>
+      <div class="k-stat"><span class="k-num" id="tSolo">–</span><span class="k-lab">üzenetek nélkül legfeljebb</span></div>
+      <div class="k-stat"><span class="k-num" id="tStep">0</span><span class="k-lab">tanulólépés</span></div>
+    </div>
+    <p class="k-hint">A ködöt tanulás közben is állíthatod. Ha megnöveled a zajt, a csoport pontossága leesik, aztán a hálók alkalmazkodnak, amennyire a csatorna engedi.</p>
+    <details class="k-more">
+      <summary>További beállítások</summary>
+      <div class="k-form">
+        <label>Feladat<select id="cTask"><option value="par">Páros vagy páratlan számú lámpa ég?</option><option value="maj">A lámpák többsége ég?</option></select></label>
+        <label>Őrök száma<select id="cN"><option>4</option><option>5</option><option>6</option></select></label>
+        <label>Üzenetkörök<select id="cR"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <button type="button" class="pill" id="apply">Alkalmaz és újrakezd</button>
+    </details>
+  </section>
+
+  <section class="k-sec" aria-labelledby="h-gorbe">
+    <h2 id="h-gorbe">Tanulási görbe</h2>
+    <div class="k-legend"><span><i class="k-sw"></i>a csoport szavazata</span><span><i class="k-sw k-alt"></i>egy őr átlagosan</span><span><i class="k-sw k-dash"></i>üzenetek nélkül legfeljebb</span></div>
+    <canvas class="k-chart" id="chAcc" role="img" aria-label="A csoport és az egyes őrök pontossága a tanulólépések függvényében"></canvas>
+  </section>
+
+  <section class="k-sec" id="kuszob" aria-labelledby="h-kuszob">
+    <h2 id="h-kuszob">Van-e küszöb?</h2>
+    <p class="k-hint">Minden zajszintre új csapat tanul nulláról, 1500 lépésig, kétféle elrendezésben. Egy pont egy csapat végső pontossága. Ha a pontok lépcsőt rajzolnak, akkor küszöb van: alatta a csoport nem tud többet a tagjainál, fölötte igen. A halvány sáv a legnagyobb ugrás helye.</p>
+    <div class="k-row"><button type="button" class="pill k-go" id="sweep">Mérés indítása</button><span class="k-hint" id="swInfo"></span></div>
+    <div class="k-legend"><span><i class="k-dot" style="background:var(--gold)"></i>mindenki mindenkinek</span><span><i class="k-dot" style="background:var(--ink)"></i>csak a két szomszédnak</span><span><i class="k-sw k-dash"></i>üzenetek nélkül legfeljebb</span></div>
+    <canvas class="k-chart k-tall" id="chSweep" role="img" aria-label="A csoport végső pontossága az üzenetenként átjutó bitek függvényében, kétféle elrendezésben"></canvas>
+    <div class="k-verdict" id="verdict" hidden></div>
+  </section>
+
+  <div class="k-two">
+    <section class="k-sec" aria-labelledby="h-hat">
+      <h2 id="h-hat">Ki kire hat</h2>
+      <p class="k-hint">Sor: akinek a lámpáját átbillentjük. Oszlop: aki emiatt megváltoztatja a válaszát, az esetek hány százalékában.</p>
+      <canvas id="inf" role="img" aria-label="Hatásmátrix az őrök között"></canvas>
+      <p class="k-big">Kölcsönös függés: <b id="tInf">–</b></p>
+      <p class="k-hint">A mások lámpájára eső cellák átlaga. Paritásnál a hibátlan megoldás értéke 100%.</p>
+    </section>
+    <section class="k-sec" aria-labelledby="h-nema">
+      <h2 id="h-nema">Egy őr elnémítása</h2>
+      <p class="k-hint">Egyenként elnémítja az őröket, és megméri, hányszor találja el a többiek szavazata a választ.</p>
+      <div class="k-row"><button type="button" class="pill" id="lesion">Mérés egyenként</button><span class="k-hint" id="lesInfo"></span></div>
+      <div class="k-bars" id="bars"></div>
+      <p class="k-big" id="muteT"></p>
+    </section>
+  </div>
+
+  <section class="k-sec" aria-labelledby="h-uzenet">
+    <h2 id="h-uzenet">Az üzenetek</h2>
+    <p class="k-hint">A jelenet aktuális esete: melyik őr mit küld az egyes körökben, zaj nélkül. Egy üzenet két szám −1 és 1 között. Az arany cella pozitív, a másik színű negatív; minél halványabb, annál közelebb van a nullához.</p>
+    <div class="k-sig" id="sig"></div>
+  </section>
+
+  <section class="k-sec k-end" id="mit-mer" aria-labelledby="h-mit">
+    <h2 id="h-mit">Mit mér ez pontosan</h2>
+    <ul class="k-list">
+      <li>Paritásnál egyetlen őr a saját lámpájából semmit nem tud a válaszról. A csoport tudása ezért teljes egészében az üzenetekből származik.</li>
+      <li>A mérés azt mutatja meg, mennyi átjutó jel kell ehhez, és hogy a sűrűbb hálózat kevesebbel beéri-e.</li>
+      <li>Ez játékmodell néhány apró neurális hálóval. A küszöb helye függ a feladattól, a tanítás hosszától és a véletlentől, ezért érdemes több sorozatot futtatni.</li>
+    </ul>
+    <p class="k-hint">Minden őr külön neurális háló 16 rejtett egységgel és saját súlyokkal. Egy üzenet két szám −1 és 1 között, ehhez ad a köd Gauss-zajt. A „bit üzenetenként” az ilyen csatorna elméleti felső korlátja, a tényleges átvitel ennél kevesebb. A tanulás a közös hibából, visszaterjesztéssel történik, külső könyvtár nélkül. A jelenet szemléltető: a célba érő részecskék aránya a jel és a zaj arányát követi, a pontos számokat a grafikonok mutatják.</p>
+  </section>
+</div>
+</div>
+</main>
+<footer class="foot wrap"><span>© 2026 Csaplár Dániel · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu" rel="license">CC BY-NC-SA 4.0</a> · v1.1</span><span><a href="/az-oldalrol/">Az oldalról</a> · <a href="mailto:csaplar.d@gmail.com?subject=Hibajelz%C3%A9s%3A%20%C5%90r%C3%B6k%20a%20k%C3%B6dben">Hibát találtál?</a> · <a href="mailto:csaplar.d@gmail.com">Kapcsolat</a></span></footer>
+<script src="/orok-a-kodben/orok.js"></script>
+<script src="/assets/ait.js"></script>
+<!-- ────────────────────────────────────────────────────────────────
+     GoatCounter — süti nélküli, IP-tárolás nélküli látogatásszámláló.
+     A statisztika: https://csaplard.goatcounter.com/
+     ──────────────────────────────────────────────────────────────── -->
+<script data-goatcounter="https://csaplard.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
