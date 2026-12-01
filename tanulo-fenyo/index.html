@@ -813,6 +813,7 @@ mark { background: rgba(255,180,84,.2); color: inherit; border-radius: 3px; padd
       $("g-log").textContent = "Vázlat: " + drafts + " · Kiesett az önellenőrzésen: " + failed + (parts.length ? " (" + parts.join(", ") + ")" : "") + " · Megfelelt: " + good.length;
       if (!good.length) { $("g-card").textContent = "Most egyik vázlat sem ment át az ellenőrzésen. Próbáld újra."; full = ""; return; }
       var pick = good[Math.floor(Math.random() * good.length)];
+      if (!previewOn) countEvent("tanulo-fenyo-udvozlet", "Tanuló fenyő: üdvözlet megírva");
       full = detok(pick.tokens, name);
       if (reduced) { $("g-card").textContent = full; return; }
       var hmax = 0.001; pick.acts.forEach(function (h) { for (var k = 0; k < h.length; k++) if (h[k] > hmax) hmax = h[k]; });
@@ -1627,9 +1628,15 @@ mark { background: rgba(255,180,84,.2); color: inherit; border-radius: 3px; padd
     else { var bb = el("div", "body"); bb.appendChild(el("p", null, "Ennek az ablaknak a tartalma még készül. Az alkatrész már felkerült a fára.")); root.appendChild(bb); }
   }
 
+  /* Sütimentes, névtelen számlálás (GoatCounter, ha az oldalon betöltődött): melyik ablakig jutnak el a látogatók. */
+  function countEvent(path, title) {
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: title, event: true }); } catch (e) {}
+  }
+
   function openDoor(day) {
     if (day !== stage + 1 || day > unlocked) return;
     stage = day; save();
+    countEvent("tanulo-fenyo-ablak-" + (day < 10 ? "0" : "") + day, "Tanuló fenyő: " + day + ". ablak kinyitva");
     born[day] = performance.now(); needsDraw = true;
     renderStatus(); renderDoors(); renderLesson(day);
     canvas.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
