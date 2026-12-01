@@ -18,7 +18,7 @@ function sigmaForBits(bits,C){return 1/Math.sqrt(Math.pow(2,2*bits/C)-1)}
 
 function makeSwarm(cfg){
   const {N,H,C,R,k}=cfg,rng=mulberry32(cfg.seed||1),nb=neighbors(N,k),K=nb[0].length,RC=K*C;
-  let sigma=cfg.sigma;
+  let sigma=cfg.sigma,dropR=-1,dropI=-1;
   const params=[];
   function P(n,std){const w=new Float64Array(n);for(let i=0;i<n;i++)w[i]=gauss(rng)*std;const p={w,g:new Float64Array(n),m:new Float64Array(n),v:new Float64Array(n)};params.push(p);return p}
   const A=[];
@@ -38,7 +38,7 @@ function makeSwarm(cfg){
     for(let r=0;r<R;r++){
       for(let i=0;i<N;i++){const a=A[i],hi=h[r][i],mi=m[r][i],mti=mt[r][i];
         for(let c=0;c<C;c++){let s=a.bm.w[c];for(let j=0;j<H;j++)s+=hi[j]*a.Wm.w[j*C+c];const v=Math.tanh(s);mi[c]=v;
-          mti[c]=mute&&mute[i]?0:(noisy===false?v:v+sigma*gauss(rng))}}
+          mti[c]=(mute&&mute[i])||(r===dropR&&i===dropI)?0:(noisy===false?v:v+sigma*gauss(rng))}}
       for(let i=0;i<N;i++){const a=A[i],rv=recv[r][i],hi=h[r][i],hn=h[r+1][i],ni=nb[i];
         for(let q=0;q<K;q++){const src=mt[r][ni[q]];for(let c=0;c<C;c++)rv[q*C+c]=src[c]}
         for(let j=0;j<H;j++)pre[j]=a.bh.w[j];
@@ -62,7 +62,7 @@ function makeSwarm(cfg){
         for(let p=0;p<RC;p++){const v=rv[p],o=p*H;let acc=0;for(let j=0;j<H;j++){a.Wr.g[o+j]+=v*pre[j];acc+=a.Wr.w[o+j]*pre[j]}
           dmt[ni[(p/C)|0]][p%C]+=acc}}
       for(let i=0;i<N;i++){const a=A[i],hi=h[r][i],mi=m[r][i];
-        for(let c=0;c<C;c++){const dz=dmt[i][c]*(1-mi[c]*mi[c]);a.bm.g[c]+=dz;
+        for(let c=0;c<C;c++){const dz=(r===dropR&&i===dropI)?0:dmt[i][c]*(1-mi[c]*mi[c]);a.bm.g[c]+=dz;
           for(let j=0;j<H;j++){a.Wm.g[j*C+c]+=hi[j]*dz;dhn[i][j]+=a.Wm.w[j*C+c]*dz}}
         dh[i].set(dhn[i])}}
     for(let i=0;i<N;i++){const a=A[i],h0=h[0][i],d=dh[i],xi=h._x[i]?1:-1;
@@ -73,10 +73,17 @@ function makeSwarm(cfg){
     for(const p of params){const w=p.w,g=p.g,mm=p.m,v=p.v;
       for(let i=0;i<w.length;i++){const gi=g[i];mm[i]=b1*mm[i]+(1-b1)*gi;v[i]=b2*v[i]+(1-b2)*gi*gi;w[i]-=lr*(mm[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8);g[i]=0}}}
   const xb=new Uint8Array(N),task=TASKFN[cfg.task];
-  function trainStep(B,lr){let ls=0,ok=0;
+  function trainStep(B,lr,dropP){let ls=0,ok=0;
     for(let b=0;b<B;b++){for(let i=0;i<N;i++)xb[i]=rng()<0.5?1:0;const y=task(xb,N);
+      if(dropP&&rng()<dropP){dropR=Math.floor(rng()*R);dropI=Math.floor(rng()*N)}else dropR=-1;
       forward(xb,null,true);ls+=lossOf(y);for(let i=0;i<N;i++)if(ans[i]===y)ok++;h._x=xb;backward(y,1/B)}
-    adam(lr);return{loss:ls/B,acc:ok/(B*N)}}
+    dropR=-1;adam(lr);return{loss:ls/B,acc:ok/(B*N)}}
+  // egy őr egy körre elhallgat: minden bemenet, minden (kör, őr) párral; a csoport többségi szavazata
+  function evaluateFault(S){S=S||1;const tot=1<<N;let grp=0,n=0;
+    for(let s=0;s<S;s++)for(let v=0;v<tot;v++){for(let i=0;i<N;i++)xb[i]=(v>>i)&1;const y=task(xb,N);
+      for(let r=0;r<R;r++)for(let d=0;d<N;d++){dropR=r;dropI=d;forward(xb,null,true);let votes=0;for(let i=0;i<N;i++)votes+=ans[i];
+        const g=votes*2>N?1:(votes*2<N?0:-1);grp+=g===y?1:(g===-1?0.5:0);n++}}
+    dropR=-1;return grp/n}
   // teljes kiértékelés minden bemeneten, S zajmintával: egyéni átlag, többségi szavazat, ágensenkénti pontosság
   function evaluate(mute,S){S=S||3;const tot=1<<N,per=new Float64Array(N);let ind=0,grp=0,n=0;
     for(let s=0;s<S;s++)for(let v=0;v<tot;v++){for(let i=0;i<N;i++)xb[i]=(v>>i)&1;const y=task(xb,N);
@@ -89,7 +96,7 @@ function makeSwarm(cfg){
     for(let v=0;v<tot;v++){for(let i=0;i<N;i++)xb[i]=(v>>i)&1;forward(xb,null,false);base.set(ans);
       for(let j=0;j<N;j++){xb[j]^=1;forward(xb,null,false);for(let i=0;i<N;i++)if(ans[i]!==base[i])inf[j*N+i]++;xb[j]^=1}}
     for(let i=0;i<N*N;i++)inf[i]/=tot;return inf}
-  return{cfg,A,nb,params,forward,lossOf,backward,trainStep,evaluate,influence,h,m,mt,prob,ans,task,
+  return{cfg,A,nb,params,forward,lossOf,backward,trainStep,evaluate,evaluateFault,influence,setDrop(r,i){dropR=r;dropI=i},h,m,mt,prob,ans,task,
     setSigma(s){sigma=s},get sigma(){return sigma},get step(){return step},_rng:rng};
 }
 // legjobb pontosság, amit egy ágens egyedül, csak a saját bitjéből elérhet
@@ -110,7 +117,9 @@ let PAL=readPal(document.documentElement);const SC=readPal($('sceneWrap'));
 const LABEL={par:['páros','páratlan'],maj:['kisebbség','többség']};
 const H=16,C=2,LR=0.01,B=32,SW_STEPS=1500,SW_BITS=[0.25,0.5,0.75,1,1.25,1.5,2,2.5,3,4];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let CFG={N:5,k:'all',task:'par',R:3},bits=2,S={},SW={active:false,queue:[],i:0,cur:null,pts:[],done:false};
+let CFG={N:5,k:'all',task:'par',R:3},bits=2,S={},SW={active:false,queue:[],i:0,cur:null,pts:[],done:false},FAULT=false,FT={active:false,queue:[],i:0,cur:null,pts:[],done:false,round:0};
+const FT_BITS=[0.75,1,1.25,1.5,2,3,4],busy=()=>SW.active||FT.active;
+function COL(a){return css(a?PAL.gold:PAL.ink)}
 const kval=(k,N)=>k==='all'?N-1:2;
 const seed=()=>(Math.random()*1e9)|0;
 const mixc=(a,b,t)=>'rgb('+Math.round(a[0]+(b[0]-a[0])*t)+','+Math.round(a[1]+(b[1]-a[1])*t)+','+Math.round(a[2]+(b[2]-a[2])*t)+')';
@@ -121,8 +130,8 @@ function muteArg(){return S.mute.some(x=>x)?S.mute:null}
 function build(){
   const N=CFG.N;
   S={sw:makeSwarm({N,H,C,R:CFG.R,k:kval(CFG.k,N),sigma:sigmaForBits(bits,C),task:CFG.task,seed:seed()}),
-     hist:[],mute:new Uint8Array(N),solo:soloBest(CFG.task,N),running:false,done:false,streak:0,last:null,muteEval:null,inf:null,lastInf:0,ex:null};
-  S.last=S.sw.evaluate(null,2);S.hist.push({s:0,g:S.last.grp,i:S.last.ind});
+     hist:[],mute:new Uint8Array(N),solo:soloBest(CFG.task,N),running:false,done:false,streak:0,last:null,muteEval:null,inf:null,lastInf:0,ex:null,fault:null};
+  S.last=S.sw.evaluate(null,2);S.fault=S.sw.evaluateFault(1);S.hist.push({s:0,g:S.last.grp,i:S.last.ind});
   for(const b of $('topo').children)b.setAttribute('aria-pressed',b.dataset.k===CFG.k);
   $('cTask').value=CFG.task;$('cN').value=N;$('cR').value=CFG.R;
   $('bars').innerHTML='';$('lesInfo').textContent='';$('muteT').textContent='';
@@ -132,27 +141,29 @@ function setRunning(on){S.running=on;if(on)S.done=false;kick();renderStatus()}
 function renderStatus(){
   $('run').textContent=S.running?'Szünet':(S.sw.step?'Folytatás':'Indítás');
   const p=$('status');p.className='k-status'+(S.running?' is-run':(S.done?' is-done':''));
-  $('statusT').textContent=SW.active?'A küszöbmérés fut':(S.running?'Tanul':(S.done?'Megtanulta, megállt':'Áll'));
+  $('statusT').textContent=SW.active?'A küszöbmérés fut':FT.active?'A hibatűrés-mérés fut':(S.running?'Tanul':(S.done?'Megtanulta, megállt':'Áll'));
 }
 
 /* ---------- ütemező: élő tanítás és a nagy kísérlet ---------- */
 let ticking=false;
-function kick(){if(!ticking&&(S.running||SW.active)){ticking=true;setTimeout(tick,0)}}
+function kick(){if(!ticking&&(S.running||busy())){ticking=true;setTimeout(tick,0)}}
 function tick(){
   const t0=performance.now();
   if(SW.active)sweepSlice(t0);
+  else if(FT.active)ftSlice(t0);
   else if(S.running){
-    do{const o=S.sw.trainStep(B,LR),st=S.sw.step;
+    do{const o=S.sw.trainStep(B,LR,FAULT?0.5:0),st=S.sw.step;
+      if(st%100===0)S.fault=S.sw.evaluateFault(1);
       if(st%50===0){S.last=S.sw.evaluate(null,2);S.hist.push({s:st,g:S.last.grp,i:S.last.ind});
         if(muteArg())S.muteEval=S.sw.evaluate(S.mute,2);
-        S.streak=S.last.grp>=0.985?S.streak+1:0;
+        S.streak=S.last.grp>=0.985&&(!FAULT||S.fault>=0.97)?S.streak+1:0;
         if(S.streak>=8){S.done=true;S.running=false}}
     }while(S.running&&performance.now()-t0<9);
     renderStats();
-    const now=performance.now();if(now-S.lastInf>900||!S.running){S.lastInf=now;renderInf();renderChart();renderMute()}
+    const now=performance.now();if(now-S.lastInf>900||!S.running){S.lastInf=now;renderInf();renderChart();renderMute();renderFault()}
     if(!S.running)renderStatus();
   }
-  if(S.running||SW.active)setTimeout(tick,0);else ticking=false;
+  if(S.running||busy())setTimeout(tick,0);else ticking=false;
 }
 
 /* ---------- jelenet ---------- */
@@ -174,14 +185,15 @@ const cv=$('scene'),cx=cv.getContext('2d');let geo={W:0,Hh:0,pos:[],R:1,U:1},fog
 const T_IN=0.7,T_RD=1.3,T_OUT=2.1;
 function newScene(){
   const N=CFG.N,R=CFG.R,sw=S.sw,x=new Uint8Array(N);for(let i=0;i<N;i++)x[i]=Math.random()<0.5?1:0;
-  sw.forward(x,muteArg(),true);
+  let drop=null;if(FAULT&&Math.random()<0.5){drop=[Math.floor(Math.random()*R),Math.floor(Math.random()*N)];sw.setDrop(drop[0],drop[1])}
+  sw.forward(x,muteArg(),true);sw.setDrop(-1,-1);
   const msgs=[];for(let r=0;r<R;r++){msgs.push([]);for(let i=0;i<N;i++)msgs[r].push(Array.from(sw.m[r][i]))}
   const ans=Array.from(sw.ans),prob=Array.from(sw.prob);let v=0,live=0;for(let i=0;i<N;i++)if(!S.mute[i]){live++;v+=ans[i]}
   const P=[],per=sw.nb[0].length>2?(N>5?11:15):26;
-  for(let r=0;r<R;r++)for(let i=0;i<N;i++){if(S.mute[i])continue;const m=msgs[r][i];
+  for(let r=0;r<R;r++)for(let i=0;i<N;i++){if(S.mute[i]||(drop&&drop[0]===r&&drop[1]===i))continue;const m=msgs[r][i];
     for(const j of sw.nb[i])for(let p=0;p<per;p++)P.push({r,i,j,t0:Math.random()*0.5,side:(Math.random()-0.5)*0.34,lift:0.15+Math.random()*0.5,ph:Math.random()*6.28,
       die:Math.random(),sz:0.65+Math.random()*0.7,sp:m[0]>=0?'g':'i',a:0.3+0.7*Math.abs(m[0]),w:0.6+0.9*Math.abs(m[1])})}
-  S.ex={x,y:sw.task(x,N),msgs,ans,prob,P,grp:v*2>live?1:(v*2<live?0:-1),t0:performance.now()};
+  S.ex={x,y:sw.task(x,N),msgs,ans,prob,P,drop,grp:v*2>live?1:(v*2<live?0:-1),t0:performance.now()};
   renderSig();
 }
 function layout(){
@@ -249,6 +261,7 @@ function drawScene(now){
     cx.fill();cx.lineWidth=1.5;cx.setLineDash(mu?[3,3]:[]);cx.strokeStyle=mu?C_RIM:(on?L_RIM:C_RIM);cx.stroke();cx.setLineDash([]);
     cx.font='500 '+Math.round(13*U*s)+'px '+ui;cx.fillStyle=on?C_BG:C_TEXT;cx.fillText(i+1,px,py+0.5);
     if(mu){cx.font=Math.round(12.5*U)+'px '+ui;cx.fillStyle=C_DIM;cx.fillText('elnémítva',px,py+rn+15*U)}
+    else if(ex.drop&&inRound&&ex.drop[0]===rr&&ex.drop[1]===i){cx.font=Math.round(12.5*U)+'px '+ui;cx.fillStyle=C_DIM;cx.fillText('most hallgat',px,py+rn+15*U)}
     else if(showAns){const conf=Math.max(ex.prob[i],1-ex.prob[i]),grow=reduce?1:Math.min(1,tp/0.45),e=grow*grow*(3-2*grow);
       cx.strokeStyle='rgba('+col+',0.28)';cx.lineWidth=2.5*U;cx.beginPath();cx.arc(px,py,rn+6*U,0,7);cx.stroke();
       cx.strokeStyle='rgb('+col+')';cx.lineCap='round';cx.beginPath();cx.arc(px,py,rn+6*U,-Math.PI/2,-Math.PI/2+6.2832*conf*e);cx.stroke();cx.lineCap='butt';
@@ -283,7 +296,7 @@ function renderSig(){
   el.style.gridTemplateColumns='minmax(110px,auto) '+Array.from({length:R},()=>'repeat('+C+',minmax(22px,34px))').join(' 10px ');
   h+='<span></span>';for(let r=0;r<R;r++){h+='<span style="grid-column:span '+C+'">'+(r+1)+'. kör</span>';if(r<R-1)h+='<span class="k-gap"></span>'}
   for(let i=0;i<N;i++){h+='<span>'+(i+1)+'. őr'+(ex.x[i]?' · ég':' · nem ég')+'</span>';
-    for(let r=0;r<R;r++){for(let c=0;c<C;c++)h+='<span class="k-c" style="background:'+(S.mute[i]?'transparent':cellColor(ex.msgs[r][i][c]))+'"></span>';if(r<R-1)h+='<span class="k-gap"></span>'}}
+    for(let r=0;r<R;r++){for(let c=0;c<C;c++)h+='<span class="k-c" style="background:'+((S.mute[i]||(ex.drop&&ex.drop[0]===r&&ex.drop[1]===i))?'transparent':cellColor(ex.msgs[r][i][c]))+'"></span>';if(r<R-1)h+='<span class="k-gap"></span>'}}
   el.innerHTML=h;
 }
 function renderInf(){
@@ -299,6 +312,43 @@ function renderMute(){
   const el=$('muteT'),m=[];for(let i=0;i<CFG.N;i++)if(S.mute[i])m.push(i+1);
   if(!m.length||!S.muteEval){el.textContent='';return}
   el.innerHTML='Elnémítva: '+m.join('., ')+'. őr. A többiek szavazata: <b>'+pct(S.muteEval.grp)+'</b>';
+}
+function renderFault(){$('tFault').textContent=S.fault===null?'–':pct(S.fault)}
+function startFt(){
+  S.running=false;const q=[];for(const b of FT_BITS){q.push({bits:b,d:0});q.push({bits:b,d:0.5})}
+  FT.queue=q;FT.i=0;FT.cur=null;FT.active=true;FT.done=false;FT.cfg={N:CFG.N,task:CFG.task,R:CFG.R,k:CFG.k};FT.round++;
+  $('ftVerdict').hidden=true;renderStatus();renderFt();kick();
+}
+function ftSlice(t0){
+  const c=FT.cfg;
+  do{
+    if(!FT.cur){const j=FT.queue[FT.i];FT.cur={sw:makeSwarm({N:c.N,H,C,R:c.R,k:kval(c.k,c.N),sigma:sigmaForBits(j.bits,C),task:c.task,seed:seed()}),n:0}}
+    FT.cur.sw.trainStep(B,LR,FT.queue[FT.i].d);FT.cur.n++;
+    if(FT.cur.n>=SW_STEPS){const j=FT.queue[FT.i],sw=FT.cur.sw;FT.pts.push({bits:j.bits,d:j.d,clean:sw.evaluate(null,4).grp,fault:sw.evaluateFault(2)});FT.cur=null;FT.i++;
+      if(FT.i>=FT.queue.length){FT.active=false;FT.done=true;break}}
+  }while(performance.now()-t0<16);
+  renderFt();if(!FT.active)renderStatus();
+}
+function ftMeans(d,key){const m=new Map();for(const p of FT.pts)if(p.d===d){const a=m.get(p.bits)||[0,0];a[0]+=p[key];a[1]++;m.set(p.bits,a)}
+  return Array.from(m.entries()).sort((a,b)=>a[0]-b[0]).map(e=>[e[0],e[1][0]/e[1][1]])}
+function renderFt(){
+  const solo=soloBest((FT.cfg||CFG).task,(FT.cfg||CFG).N);
+  const f=frame($('chFt'),{x0:0.5,x1:4.15,y0:0.4,y1:1,yt:[0.5,0.75,1],xt:[1,2,3,4],xlabel:'bit üzenetenként (jobbra kevesebb a zaj)',base:solo});if(!f)return;
+  const x=f.x,bg=cssv('--bg');
+  for(const d of [0,0.5])for(const key of ['clean','fault']){const col=COL(d>0),mm=ftMeans(d,key);
+    if(mm.length>1){x.strokeStyle=col;x.lineWidth=2;x.setLineDash(key==='fault'?[5,4]:[]);x.globalAlpha=0.7;x.beginPath();mm.forEach((p,i)=>i?x.lineTo(f.X(p[0]),f.Y(p[1])):x.moveTo(f.X(p[0]),f.Y(p[1])));x.stroke();x.setLineDash([]);x.globalAlpha=1}
+    for(const p of mm){x.beginPath();x.arc(f.X(p[0]),f.Y(p[1]),4.5,0,7);if(key==='fault'){x.fillStyle=bg;x.fill();x.strokeStyle=col;x.lineWidth=2;x.stroke()}else{x.fillStyle=col;x.fill()}}}
+  const info=$('ftInfo'),btn=$('ft');
+  if(FT.active){info.textContent=(FT.i+1)+'. csapat tanul a '+FT.queue.length+'-ből ('+Math.round(100*(FT.cur?FT.cur.n:0)/SW_STEPS)+'%)';btn.disabled=true;btn.textContent='Fut…'}
+  else{btn.disabled=false;btn.textContent=FT.pts.length?'Még egy sorozat':'Mérés indítása';info.textContent=FT.pts.length?FT.pts.length+' csapat eredménye':'Körülbelül egy perc, telefonon több.'}
+  if(FT.done&&FT.pts.length){const v=$('ftVerdict'),ln=[],get=(d,key)=>new Map(ftMeans(d,key)),c0=get(0,'clean'),c1=get(0.5,'clean'),f0=get(0,'fault'),f1=get(0.5,'fault'),hi=FT_BITS[FT_BITS.length-1];
+    let name='Kevés zajnál ('+hu(hi,0)+' bit), ha egy őr egy körre elhallgat';
+    ln.push('<p><b>'+name+':</b> '+'a szokásosan tanított csapat '+pct(f0.get(hi))+', a kieséssel tanított '+pct(f1.get(hi))+' arányban találja el a választ.</p>');
+    let gb=-1,gap=0;for(const b of FT_BITS){const g=c0.get(b)-c1.get(b);if(g>gap){gap=g;gb=b}}
+    name='A hibatűrés ára';
+    ln.push('<p><b>'+name+':</b> '+(gap>=0.05?'kiesés nélkül mérve a legnagyobb különbség '+hu(gb,2)+' bitnél van, ott a szokásos csapat '+pct(c0.get(gb))+', a kieséssel tanított '+pct(c1.get(gb))+'.':'ebben a mérésben a kieséssel tanított csapat kiesés nélkül mérve sehol sem volt 5 százalékpontnál rosszabb.')+'</p>');
+    ln.push('<p class="k-hint">'+FT.round+' sorozat átlaga, csapatonként '+hu(SW_STEPS,0)+' tanulólépés. Kevés sorozatnál a különbségek egy része véletlen.</p>');
+    v.innerHTML=ln.join('');v.hidden=false}
 }
 function lesion(){
   const N=CFG.N,rows=[],base=S.sw.evaluate(null,3).grp;
@@ -331,11 +381,11 @@ function renderStats(){
   $('tGrp').textContent=pct(S.last.grp);$('tInd').textContent=pct(S.last.ind);$('tSolo').textContent=pct(S.solo);$('tStep').textContent=hu(S.sw.step,0);
 }
 function renderFog(){$('bitsT').textContent=hu(bits,2)+' bit'}
-function renderAll(){renderStats();renderStatus();renderFog();renderInf();renderChart();renderMute();renderSweep()}
+function renderAll(){renderStats();renderStatus();renderFog();renderInf();renderChart();renderMute();renderFault();renderSweep();renderFt()}
 
 /* ---------- a nagy kísérlet ---------- */
 function startSweep(){
-  S.running=false;const q=[];for(const b of SW_BITS){q.push({k:'all',bits:b});q.push({k:'ring',bits:b})}
+  if(busy())return;S.running=false;const q=[];for(const b of SW_BITS){q.push({k:'all',bits:b});q.push({k:'ring',bits:b})}
   SW.queue=q;SW.i=0;SW.cur=null;SW.active=true;SW.done=false;SW.cfg={N:CFG.N,task:CFG.task,R:CFG.R};SW.round=(SW.round||0)+1;
   $('verdict').hidden=true;renderStatus();renderSweep();kick();
 }
@@ -347,7 +397,7 @@ function sweepSlice(t0){
     if(SW.cur.n>=SW_STEPS){const j=SW.queue[SW.i];SW.pts.push({k:j.k,bits:j.bits,acc:SW.cur.sw.evaluate(null,4).grp});SW.cur=null;SW.i++;
       if(SW.i>=SW.queue.length){SW.active=false;SW.done=true;break}}
   }while(performance.now()-t0<16);
-  renderSweep();if(!SW.active)renderStatus();
+  renderSweep();if(!busy())renderStatus();
 }
 function means(k){const m=new Map();for(const p of SW.pts)if(p.k===k){const a=m.get(p.bits)||[0,0];a[0]+=p.acc;a[1]++;m.set(p.bits,a)}
   return Array.from(m.entries()).sort((a,b)=>a[0]-b[0]).map(e=>[e[0],e[1][0]/e[1][1]])}
@@ -370,24 +420,26 @@ function renderSweep(){
 }
 
 /* ---------- események ---------- */
-$('run').addEventListener('click',()=>{if(SW.active)return;setRunning(!S.running)});
-$('reset').addEventListener('click',()=>{const was=S.running;build();if(was&&!SW.active)setRunning(true)});
-$('topo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.k===CFG.k)return;CFG.k=b.dataset.k;build();if(!SW.active)setRunning(true)});
-$('apply').addEventListener('click',()=>{CFG.task=$('cTask').value;CFG.N=+$('cN').value;CFG.R=+$('cR').value;build();if(!SW.active)setRunning(true)});
+$('run').addEventListener('click',()=>{if(busy())return;setRunning(!S.running)});
+$('reset').addEventListener('click',()=>{const was=S.running;build();if(was&&!busy())setRunning(true)});
+$('topo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.k===CFG.k)return;CFG.k=b.dataset.k;build();if(!busy())setRunning(true)});
+$('apply').addEventListener('click',()=>{CFG.task=$('cTask').value;CFG.N=+$('cN').value;CFG.R=+$('cR').value;build();if(!busy())setRunning(true)});
 $('fog').addEventListener('input',e=>{bits=+e.target.value;S.sw.setSigma(sigmaForBits(bits,C));renderFog();S.streak=0;
-  if(!S.running&&!SW.active&&S.sw.step>0)setRunning(true)});
+  if(!S.running&&!busy()&&S.sw.step>0)setRunning(true)});
 $('next').addEventListener('click',()=>{newScene();if(reduce)drawScene(performance.now())});
 $('lesion').addEventListener('click',()=>{$('lesInfo').textContent='Mérek…';setTimeout(lesion,30)});
 $('sweep').addEventListener('click',startSweep);
-window.addEventListener('resize',()=>{renderInf();renderChart();renderSweep();if(reduce)drawScene(performance.now())});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{renderInf();renderChart();renderSweep()});
+$('ft').addEventListener('click',()=>{if(!busy())startFt()});
+$('faultTrain').addEventListener('change',e=>{FAULT=e.target.checked;S.streak=0;S.done=false;newScene();if(reduce)drawScene(performance.now());if(!S.running&&!busy()&&S.sw.step>0)setRunning(true);renderStatus()});
+window.addEventListener('resize',()=>{renderInf();renderChart();renderSweep();renderFt();if(reduce)drawScene(performance.now())});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{renderInf();renderChart();renderSweep();renderFt()});
 
 function startScene(){if(reduce){drawScene(performance.now());return}if(!sceneLoop&&sceneOn){sceneLoop=true;lastT=0;requestAnimationFrame(drawScene)}}
 function seen(v){sceneOn=v&&!document.hidden;if(sceneOn)startScene()}
 let inView=true;
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{inView=es[0].isIntersecting;seen(inView)}).observe(cv);
 document.addEventListener('visibilitychange',()=>seen(inView));
-new MutationObserver(()=>{PAL=readPal(document.documentElement);renderInf();renderChart();renderSweep();renderSig()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+new MutationObserver(()=>{PAL=readPal(document.documentElement);renderInf();renderChart();renderSweep();renderFt();renderSig()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 build();
 startScene();
 setRunning(true);

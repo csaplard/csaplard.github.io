@@ -78,6 +78,7 @@
 .k-legend{display:flex;flex-wrap:wrap;gap:6px 20px;font:450 14px/1.4 var(--font-disp);color:var(--ink-2)}
 .k-legend span{display:inline-flex;align-items:center;gap:8px}
 .k-sw{width:20px;height:0;border-top:3px solid var(--gold);display:inline-block}
+.k-sw.k-gd{border-top-style:dashed}.k-sw.k-id{border-top:3px dashed var(--ink)}.k-check{display:flex;gap:10px;align-items:flex-start;font:450 15px/1.45 var(--font-disp);color:var(--ink);cursor:pointer}.k-check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--gold);flex:none}
 .k-sw.k-alt{border-top-color:var(--ink)} .k-sw.k-dash{border-top:2px dashed var(--ink-3)}
 .k-chart{display:block;width:100%;height:210px}
 .k-chart.k-tall{height:320px}
@@ -163,6 +164,7 @@
       <div class="k-stat"><span class="k-num" id="tSolo">–</span><span class="k-lab">üzenetek nélkül legfeljebb</span></div>
       <div class="k-stat"><span class="k-num" id="tStep">0</span><span class="k-lab">tanulólépés</span></div>
     </div>
+    <label class="k-check"><input type="checkbox" id="faultTrain"><span>Tanítás kieséssel: az esetek felében egy véletlen őr egy körre elhallgat</span></label>
     <p class="k-hint">A ködöt tanulás közben is állíthatod. Ha megnöveled a zajt, a csoport pontossága leesik, aztán a hálók alkalmazkodnak, amennyire a csatorna engedi.</p>
     <details class="k-more">
       <summary>További beállítások</summary>
@@ -190,6 +192,15 @@
     <div class="k-verdict" id="verdict" hidden></div>
   </section>
 
+  <section class="k-sec" id="hibatures" aria-labelledby="h-ft">
+    <h2 id="h-ft">Mibe kerül a hibatűrés?</h2>
+    <p class="k-hint">Minden zajszinten két új csapat tanul: az egyik a szokásos módon, a másiknál az esetek felében egy véletlen őr egy körre elhallgat. Utána mindkettőt megméri kiesés nélkül és kieséssel is. A jelenlegi elrendezést használja.</p>
+    <div class="k-row"><button type="button" class="pill k-go" id="ft">Mérés indítása</button><span class="k-hint" id="ftInfo"></span></div>
+    <div class="k-legend"><span><i class="k-sw"></i>kieséssel tanított, kiesés nélkül mérve</span><span><i class="k-sw k-gd"></i>kieséssel tanított, kieséssel mérve</span><span><i class="k-sw k-alt"></i>szokásos, kiesés nélkül mérve</span><span><i class="k-sw k-id"></i>szokásos, kieséssel mérve</span></div>
+    <canvas class="k-chart k-tall" id="chFt" role="img" aria-label="A szokásosan és a kieséssel tanított csapatok pontossága az üzenetenként átjutó bitek függvényében"></canvas>
+    <div class="k-verdict" id="ftVerdict" hidden></div>
+  </section>
+
   <div class="k-two">
     <section class="k-sec" aria-labelledby="h-hat">
       <h2 id="h-hat">Ki kire hat</h2>
@@ -199,8 +210,10 @@
       <p class="k-hint">A mások lámpájára eső cellák átlaga. Paritásnál a hibátlan megoldás értéke 100%.</p>
     </section>
     <section class="k-sec" aria-labelledby="h-nema">
-      <h2 id="h-nema">Egy őr elnémítása</h2>
-      <p class="k-hint">Egyenként elnémítja az őröket, és megméri, hányszor találja el a többiek szavazata a választ.</p>
+      <h2 id="h-nema">Ha valaki elhallgat</h2>
+      <p class="k-big">Egy körre: <b id="tFault">–</b></p>
+      <p class="k-hint">Ennyiszer találja el a csoport a választ, ha egy őr üzenete egy körben nem ér célba. Minden esetet minden lehetséges kieséssel kipróbál. A hallgató őr közben hall és szavaz.</p>
+      <p class="k-hint">Végleg: ha egy őr egyáltalán nem üzen, a lámpájáról senki nem tudhat. Paritásnál a többiek ilyenkor csak találgatni tudnak, és ezen tanítás sem segít.</p>
       <div class="k-row"><button type="button" class="pill" id="lesion">Mérés egyenként</button><span class="k-hint" id="lesInfo"></span></div>
       <div class="k-bars" id="bars"></div>
       <p class="k-big" id="muteT"></p>
@@ -218,6 +231,7 @@
     <ul class="k-list">
       <li>Paritásnál egyetlen őr a saját lámpájából semmit nem tud a válaszról. A csoport tudása ezért teljes egészében az üzenetekből származik.</li>
       <li>A mérés azt mutatja meg, mennyi átjutó jel kell ehhez, és hogy a sűrűbb hálózat kevesebbel beéri-e.</li>
+      <li>A hibatűrés mérése azt nézi, mi történik, ha egy üzenet nem ér célba, és fel lehet-e erre készíteni a csoportot.</li>
       <li>Ez játékmodell néhány apró neurális hálóval. A küszöb helye függ a feladattól, a tanítás hosszától és a véletlentől, ezért érdemes több sorozatot futtatni.</li>
     </ul>
     <p class="k-hint">Minden őr külön neurális háló 16 rejtett egységgel és saját súlyokkal. Egy üzenet két szám −1 és 1 között, ehhez ad a köd Gauss-zajt. A „bit üzenetenként” az ilyen csatorna elméleti felső korlátja, a tényleges átvitel ennél kevesebb. A tanulás a közös hibából, visszaterjesztéssel történik, külső könyvtár nélkül. A jelenet szemléltető: a célba érő részecskék aránya a jel és a zaj arányát követi, a pontos számokat a grafikonok mutatják.</p>
