@@ -1,0 +1,1688 @@
+<!doctype html>
+<!--
+  Tanuló fenyő — adventi naptár: 24 nap alatt felépül egy kis neurális háló és nyelvi modell
+  © 2026 Csaplár Dániel · CC BY-NC-SA 4.0
+  https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu
+-->
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanuló fenyő: adventi naptár, amelyben felépül egy kis nyelvi modell · AI-tananyagok</title>
+<meta name="description" content="24 ablak, naponta egy rövid lecke és egy kipróbálható kísérlet. A fa egy neurális háló: minden nap új alkatrészt kap, és december 24-én a böngésződben futó kis nyelvi modell megír neked egy karácsonyi üdvözletet.">
+<meta name="author" content="Csaplár Dániel">
+<link rel="canonical" href="https://ailessons.hu/tanulo-fenyo/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="hu_HU">
+<meta property="og:site_name" content="AI-tananyagok">
+<meta property="og:url" content="https://ailessons.hu/tanulo-fenyo/">
+<meta property="og:title" content="Tanuló fenyő: adventi naptár, amelyben felépül egy kis nyelvi modell">
+<meta property="og:description" content="24 ablak, naponta egy rövid lecke és egy kipróbálható kísérlet. A fa egy neurális háló: minden nap új alkatrészt kap, és december 24-én a böngésződben futó kis nyelvi modell megír neked egy karácsonyi üdvözletet.">
+<meta property="og:image" content="https://ailessons.hu/tanulo-fenyo/poszter.jpg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="A Tanuló fenyő: égőkből és vezetékekből álló karácsonyfa csillaggal, mellette a cím és a 24 napos haladás">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0c0e'/><path d='M16 5v22' stroke='%23e8b44c' stroke-width='3' stroke-linecap='round'/><rect x='6' y='9' width='7' height='5' fill='none' stroke='%23eceae4' stroke-width='1.5'/><rect x='19' y='18' width='7' height='5' fill='none' stroke='%23eceae4' stroke-width='1.5'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght,CRSV,SHRP@-12..0,100..900,0..1,0..100&family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&display=swap" rel="stylesheet">
+<script>var t=null;try{t=localStorage.getItem('ait-theme')}catch(e){}document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')</script>
+<link rel="stylesheet" href="/assets/ait.css">
+<style>
+/* Egyetlen világ: téli éjszaka. A fa a főszereplő, minden más csendes körülötte.
+   Elrendezés: fa + állapot felül, alatta a napi lecke, alatta a 24 ablak rácsa. */
+.tf {
+  /* A lap egésze éjszakai jelenet: világos módban is a sötét tokenkészletet kapja (data-theme="dark" a <main>-en). */
+  --night: var(--bg); --panel: var(--bg-2); --frost: var(--ink); --muted: var(--ink-2);
+  --ember: var(--gold); --berry: var(--alert); --spruce: var(--ok);
+  --display: var(--font-read); --body: var(--font-disp); --mono: var(--font-disp);
+}
+* { box-sizing: border-box; }
+.tf {
+  background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--font-disp);
+  -webkit-hyphens: manual; hyphens: manual; padding-top: 56px; overflow-x: clip;
+}
+.tf-wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 500; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Fejléc + fa */
+.tf-hero { display: grid; gap: 24px; align-items: center; }
+.tf-intro { display: grid; gap: 14px; }
+.kicker { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ember); }
+h1 { font-size: clamp(44px, 9vw, 76px); line-height: .98; letter-spacing: -.02em; }
+h1 em { font-style: italic; color: var(--ember); font-weight: 400; }
+.lede { font-size: 19px; color: var(--frost); max-width: 34ch; }
+.stage { position: relative; }
+#tree { display: block; width: 100%; touch-action: pan-y; cursor: grab; }
+#tree:active { cursor: grabbing; }
+.status { display: grid; gap: 12px; }
+.meter { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.meter b { font-family: var(--mono); font-weight: 500; font-size: 22px; color: var(--ember); }
+.meter span { color: var(--muted); font-size: 15px; }
+.tf-track { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; }
+.tf-track i { height: 6px; border-radius: 2px; background: var(--line-2); }
+.tf-track i.on { background: var(--ember); }
+.tf-track i.sep { margin-left: 5px; }
+.cta {
+  justify-self: start;
+  background: var(--ember); color: var(--bg); border: 0; cursor: pointer;
+  padding: 13px 20px; border-radius: 8px; font-weight: 600; font-size: 17px;
+}
+.cta:hover { filter: brightness(1.08); }
+.wait { color: var(--muted); font-size: 15px; }
+
+/* Három felvonás */
+.acts { display: grid; gap: 10px; margin: 36px 0 0; padding: 0; list-style: none; }
+.acts li { display: grid; grid-template-columns: 5.2em 1fr; gap: 12px; align-items: baseline; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.acts .days { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.acts strong { font-family: var(--display); font-weight: 500; font-size: 19px; }
+.acts span.what { display: block; color: var(--muted); font-size: 15px; }
+
+/* Lecke */
+.tf-lesson { margin-top: 40px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; padding: 24px 20px; display: grid; gap: 18px; }
+.tf-lesson > *, .result > div { min-width: 0; }
+.tf-lesson h2 { font-size: clamp(30px, 6vw, 42px); line-height: 1.05; }
+.tf-lesson .body { display: grid; gap: 14px; max-width: 62ch; }
+.tf-lesson .note { color: var(--muted); font-size: 15px; }
+.widget { display: grid; gap: 18px; padding: 18px; border-radius: 10px; background: var(--night); border: 1px solid var(--line-2); }
+.ctrl { display: grid; gap: 6px; }
+.ctrl label { display: flex; justify-content: space-between; gap: 12px; font-weight: 500; }
+.ctrl label output { font-family: var(--mono); color: var(--ember); }
+.ctrl .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+input[type=range] { width: 100%; accent-color: var(--ember); height: 28px; margin: 0; }
+.result { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.bulb { --b: 0; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff6df calc(var(--b) * 30%), var(--ember) calc(20% + var(--b) * 45%), #5b3a12 100%);
+  opacity: calc(.28 + var(--b) * .72);
+  box-shadow: 0 0 calc(var(--b) * 46px) calc(var(--b) * 10px) rgba(255, 180, 84, calc(var(--b) * .75));
+}
+.calc { font-family: var(--mono); font-size: 14px; color: var(--muted); overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
+.calc b { color: var(--frost); font-weight: 500; }
+.verdict { font-weight: 600; margin-top: 4px; }
+.added { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 15px; color: var(--muted); }
+.chip { font-family: var(--mono); font-size: 13px; color: var(--frost); border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 10px; }
+.next { border-top: 1px solid var(--line-2); padding-top: 14px; color: var(--muted); font-size: 15px; }
+.next b { color: var(--frost); font-weight: 600; }
+
+/* 24 ablak */
+.cal { margin-top: 44px; display: grid; gap: 16px; }
+.cal h2 { font-size: 28px; }
+.doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.door {
+  position: relative; aspect-ratio: 1 / 1; border-radius: 8px; border: 1px solid var(--line-2);
+  background: transparent; cursor: pointer; padding: 8px; text-align: left;
+  display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+}
+.door .n { font-family: var(--display); font-size: 26px; line-height: 1; }
+.door .t { font-size: 12px; line-height: 1.25; color: var(--muted); overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 440px) { .doors { grid-template-columns: repeat(3, 1fr); } .door { aspect-ratio: 5 / 4; } }
+.door.locked { cursor: default; color: var(--muted); border-style: dashed; }
+.door.waiting { color: var(--muted); }
+.door.next { border-color: var(--ember); background: var(--gold-wash); }
+.door.next .t { color: var(--ember); }
+.door.open { background: var(--panel); border-color: var(--spruce); }
+.door.open .n { color: var(--ember); }
+.door.open .t { color: var(--frost); }
+.door[data-act="2"].open { border-color: var(--bg-2); }
+.door[data-act="3"].open { border-color: var(--berry); }
+
+.field { display: grid; gap: 6px; }
+.field > span, .tones legend { font-weight: 500; padding: 0; }
+.field input { font: inherit; color: var(--frost); background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 12px; width: 100%; }
+.tones { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tones div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tones label { position: relative; }
+.tones input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tones span { display: block; text-align: center; padding: 9px 4px; border: 1px solid var(--line-2); border-radius: 8px; font-size: 15px; }
+.tones input:checked + span { border-color: var(--ember); background: var(--gold-wash); color: var(--ember); font-weight: 600; }
+.tones input:focus-visible + span { outline: 2px solid var(--ember); outline-offset: 2px; }
+.card { font-family: var(--display); font-size: 21px; line-height: 1.4; min-height: 7.4em; padding: 4px 0 4px 16px; border-left: 3px solid var(--ember); overflow-wrap: anywhere; }
+.log { font-family: var(--mono); font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn2 { background: transparent; border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 16px; cursor: pointer; font-weight: 600; }
+.btn2:hover { border-color: var(--frost); }
+.tf-lesson > .widget.wide { grid-column: 1 / -1; }
+.cases { display: grid; gap: 6px; }
+.case { display: grid; grid-template-columns: minmax(0, 1fr) auto 6.5em; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-2); font-size: 15px; }
+.case > span:last-child { text-align: right; font-weight: 600; }
+.case.good { border-color: var(--ok); background: var(--ok-wash); }
+.case.good > span:last-child { color: var(--ok); }
+.case.bad > span:last-child { color: var(--alert); }
+.tf-bars { display: grid; gap: 8px; }
+.tf-bar { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3.6em; gap: 10px; align-items: center; font-size: 15px; }
+.tf-bar > span:first-child { overflow-wrap: anywhere; }
+.tf-bar > span:last-child { text-align: right; font-size: 13px; }
+.track2 { height: 10px; border-radius: 5px; background: var(--line-2); overflow: hidden; display: block; }
+.track2 i { display: block; height: 100%; background: var(--ember); border-radius: 5px; transition: width .15s; }
+.tf-bar.hit .track2 i { background: var(--spruce); }
+.tf-bar.hit > span:first-child { color: var(--ok); font-weight: 600; }
+.tf-bar.dim { color: var(--muted); }
+.tf-bar.dim .track2 i { background: var(--muted); }
+.scroll { overflow-x: auto; }
+table.wt { border-collapse: collapse; font-size: 14px; width: 100%; }
+table.wt th, table.wt td { padding: 6px 8px; border-bottom: 1px solid var(--line-2); text-align: right; font-variant-numeric: tabular-nums; }
+table.wt th:first-child { text-align: left; }
+table.wt thead th { color: var(--muted); font-weight: 500; }
+canvas.plot { display: block; width: 100%; }
+.switch { border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 12px 16px; cursor: pointer; font-weight: 600; }
+.switch[aria-pressed="true"] { border-color: var(--ember); color: var(--ember); background: var(--gold-wash); }
+.toks { display: flex; flex-wrap: wrap; gap: 6px; }
+.tok { display: inline-grid; gap: 1px; padding: 5px 8px; border: 1px solid var(--line-2); border-radius: 6px; min-width: 2.2em; text-align: center; }
+.tok b { font-weight: 500; }
+.tok i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--muted); min-height: 1.2em; }
+.tok.unk { border-color: var(--berry); }
+.tok.unk i { color: var(--alert); }
+.tok.name { border-color: var(--ink); }
+.tok.seen { border-color: var(--ember); background: var(--gold-wash); }
+.tok.next { border: 1px dashed var(--frost); }
+.tok.old { opacity: .5; }
+.tok.future { opacity: .25; }
+.picks { gap: 6px; }
+.pick { border: 1px solid var(--line-2); background: transparent; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.pick[aria-pressed="true"] { border-color: var(--ember); color: var(--ember); background: var(--gold-wash); }
+.attn { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw { display: inline-grid; gap: 2px; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(255,180,84, calc(var(--a) * 1.1)); text-align: center; }
+.aw b { font-weight: 500; }
+.aw i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--frost); opacity: .85; }
+.aw.me { border: 1px dashed var(--frost); background: transparent; }
+.card.small { font-size: 18px; min-height: 0; }
+.card:empty { display: none; }
+.card.dim { color: var(--muted); border-left-color: var(--line-2); }
+.choices { display: grid; gap: 6px; }
+.choice { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3.6em; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: transparent; cursor: pointer; font-size: 15px; }
+.choice:hover { border-color: var(--ember); }
+.choice > span:last-child { text-align: right; font-family: var(--mono); font-size: 13px; }
+.goal { padding: 10px 12px; border-radius: 8px; background: var(--panel); font-size: 15px; }
+.tf-steps { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 15px; }
+.tf-steps li { padding: 8px 10px; border-left: 2px solid var(--line-2); }
+.tf-steps li.dup { border-left-color: var(--berry); }
+.tf-steps li.dup b { color: var(--alert); font-weight: 600; }
+.calls { display: grid; gap: 8px; }
+.call { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--panel); font-size: 13px; overflow-wrap: anywhere; }
+.call span:last-child { color: var(--ember); }
+.checks { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checks legend { font-weight: 500; padding: 0; margin-bottom: 6px; }
+.checks label { display: flex; gap: 10px; align-items: center; font-size: 15px; cursor: pointer; }
+.checks input { width: 18px; height: 18px; accent-color: var(--ember); margin: 0; }
+mark { background: rgba(255,180,84,.2); color: inherit; border-radius: 3px; padding: 0 2px; }
+.rejects { display: grid; gap: 6px; }
+.rej { font-size: 14px; color: var(--muted); }
+.rej b { color: var(--alert); font-weight: 600; }
+.chat { display: grid; gap: 8px; }
+.msg { max-width: 88%; padding: 10px 12px; border-radius: 10px; font-size: 15px; display: grid; gap: 3px; }
+.msg b { font-size: 12px; font-family: var(--mono); font-weight: 500; color: var(--muted); }
+.msg.w { background: var(--panel); justify-self: start; }
+.msg.k { border: 1px solid var(--berry); justify-self: end; }
+.msg.k.ok { border-color: var(--spruce); }
+@media (max-width: 480px) { .tf-bar { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 3.4em; } .choice { grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 3.4em; } .case { grid-template-columns: minmax(0, 1fr) auto 5.6em; } }
+.tf-oldfoot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line-2); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; color: var(--muted); font-size: 14px; }
+.link { background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.link:hover { color: var(--frost); }
+.preview { margin-top: 16px; padding: 14px 16px; border: 1px dashed var(--ember); border-radius: 10px; display: grid; gap: 8px; }
+.preview label { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.preview p { font-size: 14px; color: var(--muted); }
+[hidden] { display: none !important; }
+
+@media (min-width: 820px) {
+  .tf-wrap { padding: 48px 32px 72px; }
+  .tf-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px; }
+  .stage { order: 2; }
+  .acts { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .acts li { grid-template-columns: 1fr; gap: 4px; align-items: start; align-content: start; }
+  .tf-lesson { padding: 36px; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); column-gap: 40px; align-items: start; }
+  .tf-lesson > .head, .tf-lesson > .added, .tf-lesson > .next { grid-column: 1 / -1; }
+  .doors { grid-template-columns: repeat(8, 1fr); gap: 10px; }
+  .door { padding: 10px; }
+  .door .t { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
+
+/* ---------- ailessons.hu arculat: csak tokenek, kevés keret, nincs oldalsó színcsík ---------- */
+.tf p { max-width: none; }
+.tf #tree, .tf #lesson { scroll-margin-top: 72px; }
+.tf .tf-lesson .body p { max-width: 62ch; }
+.tf .lede, .tf .tf-lesson .body p:not(.note), .tf .card { font-family: var(--font-read); }
+.tf .mono, .tf .log, .tf .chip, .tf .calc, .tf .meter b, .tf .tok i, .tf .aw i { font-variant-numeric: tabular-nums; }
+.tf input[type="range"]::-webkit-slider-runnable-track { background: var(--line-2); }
+.tf .tf-lesson { background: none; border: 0; border-top: 1px solid var(--bg-3); border-radius: 0; padding: 40px 0 0; }
+.tf .widget { background: var(--bg-2); border: 0; border-radius: var(--r-1); }
+.tf .tf-track i, .tf .track2 { background: var(--bg-3); }
+.tf .tf-track i.on { background: var(--gold); }
+.tf .field input, .tf .goal, .tf .call, .tf .msg.w, .tf .switch { background: var(--bg-3); }
+.tf .card { border-left: 0; padding: 14px 16px; background: var(--bg-3); border-radius: var(--r-1); }
+.tf .card.dim { color: var(--ink-2); }
+.tf .tf-steps li { border-left: 0; padding: 0; }
+.tf .tf-steps { gap: 10px; }
+.tf .cta { color: var(--bg); }
+.tf .cta, .tf .btn2, .tf .door, .tf .tones span, .tf .case, .tf .choice, .tf .switch, .tf .field input, .tf .goal, .tf .call, .tf .tok, .tf .aw, .tf .msg { border-radius: var(--r-1); }
+.tf .case.good { border-color: var(--ok); background: var(--ok-wash); }
+.tf .case.good > span:last-child, .tf .tf-bar.hit > span:first-child { color: var(--ok); }
+.tf .case.bad > span:last-child, .tf .tok.unk i, .tf .tf-steps li.dup b, .tf .rej b { color: var(--alert); }
+.tf .door.next, .tf .tones input:checked + span, .tf .switch[aria-pressed="true"], .tf .pick[aria-pressed="true"], .tf .tok.seen, .tf mark { background: var(--gold-wash); }
+.tf .door.open, .tf .door[data-act].open { background: var(--bg-2); border-color: var(--bg-2); }
+.tf .door.locked { border-color: var(--bg-3); }
+.tf .tok.name { border-color: var(--ink); }
+.tf .acts li, .tf .next, .tf .tf-foot { border-top-color: var(--bg-3); }
+.tf table.wt th, .tf table.wt td { border-bottom-color: var(--bg-3); }
+.tf .aw { background: color-mix(in srgb, var(--gold) calc(var(--a) * 100%), transparent); }
+.tf .tf-bar.dim .track2 i { background: var(--ink-3); }
+.tf .tf-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--bg-3); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; color: var(--ink-2); font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="top fixed">
+  <a class="brand" href="/">AI-tananyagok</a>
+  <nav aria-label="Navigáció"><a href="/#minden">Minden anyag</a></nav>
+  <button class="theme" type="button" data-theme-toggle aria-label="Színtéma váltása"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+</header>
+<main class="tf" data-theme="dark">
+<div class="tf-wrap">
+
+  <header class="tf-hero">
+    <div class="stage">
+      <canvas id="tree" role="img" aria-label="Háromdimenziós karácsonyfa, amely neurális hálóként épül fel: az ágszintek a rétegek, az égők a neuronok."></canvas>
+    </div>
+    <div class="tf-intro">
+      <h1>Tanuló <em>fenyő</em></h1>
+      <p class="lede">Adventi naptár 24 ablakkal. Ez a fa egy neurális háló, és minden ablak egy alkatrészt tesz rá. December 24‑én megír neked egy karácsonyi üdvözletet.</p>
+      <div class="status">
+        <div class="meter"><b id="count">0 / 24</b><span>alkatrész a helyén</span></div>
+        <div class="tf-track" id="track" aria-hidden="true"></div>
+        <button class="cta" id="cta" type="button"></button>
+        <p class="wait" id="wait" hidden></p>
+      </div>
+    </div>
+  </header>
+
+  <ol class="acts" aria-label="A 24 nap felépítése">
+    <li><span class="days">1–8. nap</span><div><strong>A háló</strong><span class="what">Neuron, súly, réteg, tanulás. Felépül a fa váza.</span></div></li>
+    <li><span class="days">9–16. nap</span><div><strong>A nyelv</strong><span class="what">Token, embedding, figyelem. A fa megtanul mondatot írni.</span></div></li>
+    <li><span class="days">17–23. nap</span><div><strong>Az ágens</strong><span class="what">Cél, eszköz, memória, önellenőrzés. A fa dolgozni kezd.</span></div></li>
+    <li><span class="days">24. nap</span><div><strong>Fénygyújtás</strong><span class="what">Felkerül a csillag, a háló lefut, megszületik az üdvözleted.</span></div></li>
+  </ol>
+
+  <section class="tf-lesson" id="lesson" aria-live="polite"></section>
+
+  <section class="cal" aria-labelledby="cal-h">
+    <h2 id="cal-h">A 24 ablak</h2>
+    <div class="doors" id="doors"></div>
+  </section>
+
+  <div class="tf-foot">
+    <span>A haladásodat ez a böngésző jegyzi meg.</span>
+    <button class="link" id="reset" type="button">Haladás törlése</button>
+    <button class="link" id="previewToggle" type="button" hidden>Szerzői előnézet</button>
+  </div>
+  <div class="preview" id="preview" hidden>
+    <label for="scrub"><span>Így áll a fa ennyi ablak után</span><output class="mono" id="scrubOut">0</output></label>
+    <input type="range" id="scrub" min="0" max="24" step="1" value="0">
+    <p>Csak nézet: a mentett haladást nem változtatja. Ez a sáv csak az #elonezet címmel jelenik meg.</p>
+  </div>
+</div>
+</main>
+<footer class="foot wrap"><span>© 2026 Csaplár Dániel · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu" rel="license">CC BY-NC-SA 4.0</a></span><span><a href="/az-oldalrol/">Az oldalról</a> · <a href="mailto:csaplar.d@gmail.com?subject=Hibajelz%C3%A9s%3A%20Tanul%C3%B3%20feny%C5%91">Hibát találtál?</a> · <a href="mailto:csaplar.d@gmail.com">Kapcsolat</a></span></footer>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Tartalom ---------- */
+  var YEAR = 2026;
+  var TITLES = [null,
+    "Egy neuron", "A súlyok", "Az aktiváció", "Egy réteg", "Több réteg", "A hiba", "A tanulás", "Az első betanított háló",
+    "Tokenek", "Embedding", "A kontextus", "A figyelem", "A következő szó", "A hőmérséklet", "Tanítás üdvözleteken", "Az első mondat",
+    "A cél", "A ciklus", "Az eszközök", "A memória", "A tervezés", "Az önellenőrzés", "Két ágens",
+    "Fénygyújtás"
+  ];
+  function actOf(d) { return d <= 8 ? 1 : d <= 16 ? 2 : d <= 23 ? 3 : 4; }
+  var ACT_NAMES = [null, "A háló", "A nyelv", "Az ágens", "Fénygyújtás"];
+  function article(d) { return (d === 1 || d === 5) ? "az" : "a"; }
+  function hu(n, digits) { return n.toFixed(digits).replace(".", ","); }
+
+  /* ---------- Állapot ---------- */
+  var KEY = "tanulo-fenyo-v1";
+  var stage = 0;
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && typeof saved.opened === "number") stage = Math.max(0, Math.min(24, Math.floor(saved.opened)));
+  } catch (e) { /* mentés nélkül is működik */ }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ opened: stage })); } catch (e) {} }
+
+  function unlockedDay(now) {
+    var start = new Date(YEAR, 11, 1);
+    if (now < start) return 0;
+    if (now.getFullYear() === YEAR && now.getMonth() === 11) return Math.min(24, now.getDate());
+    return 24;
+  }
+  var unlocked = unlockedDay(new Date());
+  if (stage > unlocked) stage = unlocked;
+
+  var previewOn = false;
+  var previewStage = 0;
+  function shownStage() { return previewOn ? previewStage : stage; }
+
+  /* ---------- A fa nyelvi modellje: [hangnem és mondatszám + 4 előző szó] -> 35 rejtett neuron -> következő szó ---------- */
+  function makeLM(m, rnd) {
+    /* rnd megadásakor tanítatlan, véletlen súlyokkal épül fel ugyanez a háló */
+    function dec(o, scale) {
+      var n = o.shape.reduce(function (a, b) { return a * b; }, 1), a = new Float32Array(n), i;
+      if (rnd) {
+        for (i = 0; i < n; i++) a[i] = scale * Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+        return a;
+      }
+      var bin = atob(o.d);
+      for (i = 0; i < bin.length; i++) { var v = bin.charCodeAt(i); a[i] = (v > 127 ? v - 256 : v) * o.s; }
+      return a;
+    }
+    var E = dec(m.w.E, 0.3), T = dec(m.w.T, 0.3), W1 = dec(m.w.W1, 0.15), b1 = dec(m.w.b1, 0), W2 = dec(m.w.W2, 0.15), b2 = dec(m.w.b2, 0);
+    var index = {}; m.vocab.forEach(function (w, i) { index[w] = i; });
+    var V = m.vocab.length, EMB = m.emb, HID = m.hid, CTX = m.ctx, IN = (CTX + 1) * EMB;
+    function step(ctx, cond) {
+      var inp = new Float32Array(IN), h = new Float32Array(HID), z = new Float32Array(V), i, j, k, v;
+      for (i = 0; i < EMB; i++) inp[i] = T[cond * EMB + i];
+      for (j = 0; j < CTX; j++) for (i = 0; i < EMB; i++) inp[(j + 1) * EMB + i] = E[ctx[j] * EMB + i];
+      for (k = 0; k < HID; k++) { var s = b1[k]; for (i = 0; i < IN; i++) s += inp[i] * W1[i * HID + k]; h[k] = s > 0 ? s : 0; }
+      var mx = -1e9;
+      for (v = 0; v < V; v++) { var t = b2[v]; for (k = 0; k < HID; k++) t += h[k] * W2[k * V + v]; z[v] = t; if (t > mx) mx = t; }
+      var sum = 0; for (v = 0; v < V; v++) sum += Math.exp(z[v] - mx);
+      var lz = mx + Math.log(sum); for (v = 0; v < V; v++) z[v] -= lz;
+      return { h: h, logp: z };
+    }
+    function generate(tone, temp, rnd) {
+      var ctx = [], tokens = [], acts = [], ended = false, sent = 0, v;
+      for (v = 0; v < CTX; v++) ctx.push(0);
+      for (var n = 0; n < 48; n++) {
+        var st = step(ctx, tone * 4 + Math.min(sent, 3)), w = 0;
+        if (temp <= 0) { for (v = 1; v < V; v++) if (st.logp[v] > st.logp[w]) w = v; }
+        else {
+          var mx = -1e9, q = new Float32Array(V), tot = 0;
+          for (v = 0; v < V; v++) if (st.logp[v] > mx) mx = st.logp[v];
+          for (v = 0; v < V; v++) { q[v] = Math.exp((st.logp[v] - mx) / temp); tot += q[v]; }
+          var r = rnd() * tot; w = V - 1;
+          for (v = 0; v < V; v++) { r -= q[v]; if (r <= 0) { w = v; break; } }
+        }
+        if (w === 1) { ended = true; break; }
+        tokens.push(m.vocab[w]); acts.push(st.h); ctx.shift(); ctx.push(w);
+        if (m.vocab[w] === "." || m.vocab[w] === "!") sent++;
+      }
+      return { tokens: tokens, acts: acts, ended: ended };
+    }
+    return { generate: generate, step: step, vocab: m.vocab, index: index, E: E, emb: EMB, ctx: CTX,
+      params: E.length + T.length + W1.length + b1.length + W2.length + b2.length, hid: HID };
+  }
+  /* Az ágens eszközei: három ellenőrzés egy vázlaton. null = megfelelt. */
+  function checkDraft(d) {
+    if (!d.ended) return "nem fejezte be";
+    var sentences = 0, seen = {}, i;
+    for (i = 0; i < d.tokens.length; i++) if (d.tokens[i] === "." || d.tokens[i] === "!") sentences++;
+    if (sentences < 4) return "túl rövid";
+    if (d.tokens.length > 44) return "túl hosszú";
+    for (i = 0; i < d.tokens.length; i++) {
+      var w = d.tokens[i].toLowerCase();
+      if (w.length < 5 || w === "<név>") continue;
+      if (seen[w]) return "ismétli önmagát";
+      seen[w] = 1;
+    }
+    return null;
+  }
+  function detok(tokens, name) {
+    var out = "";
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i] === "<NÉV>" ? name : tokens[i];
+      out += (i && !/^[,.!:]$/.test(t) ? " " : "") + t;
+    }
+    return out;
+  }
+  var MODEL = {"vocab": ["<kezd>", "<vége>", "!", ",", ".", ":", "<NÉV>", "A", "Az", "Boldog", "Békés", "Csak", "Drága", "Egy", "Ezt", "Hahó", "Hajrá", "Huszonnégy", "Jó", "Jövőre", "Kedves", "Kellemes", "Kicsi", "Kívánok", "Köszönöm", "Legyen", "Meghitt", "Nyugodt", "Szia", "Szép", "Teljen", "Vidám", "a", "akit", "alatt", "alvásokkal", "alvással", "ami", "amire", "asztalnál", "az", "barátokkal", "bejgli", "bejglit", "bejglivel", "beszélgetéseket", "biztosan", "boldog", "békés", "csak", "családi", "csapatot", "csenddel", "csendes", "de", "december", "dolgozni", "drukkol", "délutáni", "ebédekkel", "egy", "együtt", "egészséget", "eldugott", "ember", "energiát", "estéket", "ezt", "fa", "fehér", "feladatokat", "feltöltődni", "fenyő", "filmekkel", "finom", "fontos", "forró", "friss", "fényes", "gondolja", "gondolkodni", "gyenge", "határidő", "hosszú", "hozzon", "háló", "híreket", "hó", "hóesést", "idei", "idén", "időd", "is", "izgalmas", "január", "jó", "kakaó", "kalandokat", "kanapé", "karácsonyt", "kevesebb", "kibogozott", "kis", "komolyan", "kívánok", "könnyű", "könyvekkel", "közös", "lapokat", "lassú", "le", "lemerült", "lesz", "leírni", "meg", "meghitt", "meglepetés", "megérdemled", "meleg", "mellé", "messze", "mind", "minden", "mindenki", "mindenre", "munkát", "nagy", "nap", "naptárat", "neked", "neuronjaim", "neurális", "nevetéssel", "nevetést", "nyerő", "nyugalmat", "nyugodt", "néma", "pedig", "pihenéssel", "pihenést", "pizsamás", "pizsamát", "postafiók", "puha", "pár", "reggeleket", "reggelekkel", "rád", "régi", "sikereket", "sok", "sort", "szabad", "szaloncukorral", "szaloncukrot", "szeretettel", "szeretsz", "szerint", "szép", "szünet", "sétákkal", "súlyom", "süteményt", "találjon", "tanultam", "tanuló", "tedd", "telefont", "terveket", "teát", "tizenkétezer", "tudom", "társasjátékkal", "több", "ugyanitt", "vacsorákat", "vagy", "vagyok", "valódi", "van", "veled", "vidám", "volt", "vágysz", "végtelen", "wifi", "zoknit", "Ölellek", "égősort", "értekezletet", "értelmes", "értesítéseket", "és", "ételekkel", "év", "évben", "évet", "írta", "öleléssel", "ölelést", "öröm", "örömöt", "ötleteket", "új", "üdvözletet", "ünnep", "ünnepeket", "üres", "üzeni"], "ctx": 4, "emb": 12, "hid": 35, "tones": ["meleg", "vicces", "szakmai"], "w": {"E": {"s": 0.06069, "shape": [210, 12], "d": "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"}, "T": {"s": 0.036483, "shape": [12, 12], "d": "Dgj6DvwIBtz1F/kI9QcSBQEF/v/5/Q308w8ZAPgOAAH6AgT68Pr/GhENAAAG/woG/QP4B+sU9/AL6vALEfcC+e349wEEDAICFfz//en7AwAMAQf//ebqCPnyBQH1CPn2UkYjXPgHGYETU8rzCQ/89g4F/PwG/Pr5ERT/9wj+AAP+8/3/+Pzm7hj+AQDpAAED"}, "W1": {"s": 0.020521, "shape": [60, 35], "d": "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"}, "b1": {"s": 0.007334, "shape": [35], "d": "oe7G+CrFvAAj2sjVsuSBB+jm1NTF7ZMN+uESudKi26SpxfA="}, "W2": {"s": 0.244635, "shape": [35, 210], "d": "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"}, "b2": {"s": 0.079109, "shape": [210], "d": "vcf9/tSZxvwBAPz+BP77BAP++/0EBPv/+wT29QT2Avb+xZOmjai0/wO3/tsCAqz+ApUA+v8ApwOqwwSiq68AAbLLu60Jpdubsf8AsP79AbGtoKf/hYvmBMS5pf65/74BBPWs8P4Do7P3m/+rsgKzAqOfrgOtsgG0pbCtmbTZ/53ClKSyA/wD/gABs/78A8LF/6DlhaT9AAOjqQHWqq6cAQHdpc6trpmfsP/YgbMD+624sKz/rqsCpK8AvcMAxLf/tvoAAAHindX9ouKm+pUH6P+h"}}};
+  var LM = makeLM(MODEL);
+
+  /* ---------- A fa geometriája ---------- */
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var rand = rng(2412);
+
+  var RINGS = [
+    { y: 0.10, r: 0.50, days: [1, 1, 2, 2, 2, 4, 4, 4, 4] },
+    { y: 0.27, r: 0.41, days: [1, 3, 3, 4, 4, 4, 4, 4] },
+    { y: 0.44, r: 0.32, days: [5, 5, 5, 5, 5, 5, 5] },
+    { y: 0.60, r: 0.23, days: [6, 6, 6, 7, 7] },
+    { y: 0.75, r: 0.15, days: [8, 8, 8, 8] },
+    { y: 0.88, r: 0.07, days: [13, 13] }
+  ];
+  var nodes = [], edges = [];
+  RINGS.forEach(function (ring, ri) {
+    var n = ring.days.length, off = ri * 0.2;
+    for (var k = 0; k < n; k++) {
+      var a = off + k * 2 * Math.PI / n;
+      nodes.push({ ring: ri, a: a, x: Math.cos(a) * ring.r, y: ring.y, z: Math.sin(a) * ring.r, day: ring.days[k], ph: rand() * 6.283, sp: 0.7 + rand() * 0.9 });
+    }
+  });
+  nodes.push({ ring: 6, a: 0, x: 0, y: 0.955, z: 0, day: 16, ph: 0, sp: 1.2 });
+
+  function angDist(a, b) { var d = Math.abs(a - b) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; }
+  (function buildEdges() {
+    var seen = {};
+    function add(i, j) { var key = i + "-" + j; if (seen[key]) return; seen[key] = 1; edges.push({ a: i, b: j, w: 0.5 + rand() * 1.3, ph: rand(), day: Math.max(nodes[i].day, nodes[j].day) }); }
+    for (var ri = 0; ri < 6; ri++) {
+      var lower = [], upper = [];
+      nodes.forEach(function (nd, idx) { if (nd.ring === ri) lower.push(idx); if (nd.ring === ri + 1) upper.push(idx); });
+      lower.forEach(function (i) {
+        var sorted = upper.slice().sort(function (p, q) { return angDist(nodes[i].a, nodes[p].a) - angDist(nodes[i].a, nodes[q].a); });
+        add(i, sorted[0]); if (sorted.length > 1 && ri < 5) add(i, sorted[1]);
+      });
+      upper.forEach(function (j) {
+        var best = lower.slice().sort(function (p, q) { return angDist(nodes[j].a, nodes[p].a) - angDist(nodes[j].a, nodes[q].a); })[0];
+        add(best, j);
+      });
+    }
+  })();
+
+  var ORN_COLORS = ["224,86,106", "150,205,240", "255,214,120"];
+  var ornaments = [];
+  nodes.forEach(function (nd, idx) {
+    if (nd.ring === 0 && idx % 2 === 0) ornaments.push({ node: idx, day: 9, c: ORN_COLORS[ornaments.length % 3] });
+    if ((nd.ring === 1 || nd.ring === 2) && idx % 2 === 1) ornaments.push({ node: idx, day: 10, c: ORN_COLORS[ornaments.length % 3] });
+    if ((nd.ring === 3 || nd.ring === 4) && idx % 2 === 0) ornaments.push({ node: idx, day: 14, c: ORN_COLORS[ornaments.length % 3] });
+  });
+  var arcs = [[0, 22], [3, 25], [6, 27], [10, 30], [14, 31]].map(function (p, i) { return { a: p[0], b: p[1], ph: i * 1.3 }; });
+  var gifts = [
+    { a: 0.6, r: 0.30, day: 19, c: "224,86,106" }, { a: 2.5, r: 0.34, day: 19, c: "150,205,240" }, { a: 4.4, r: 0.28, day: 19, c: "255,180,84" },
+    { a: 1.5, r: 0.40, day: 20, c: "74,156,119" }, { a: 5.4, r: 0.38, day: 20, c: "233,241,236" }
+  ];
+  var flakes = []; for (var f = 0; f < 46; f++) flakes.push({ x: rand(), y: rand(), s: 0.4 + rand() * 0.9, d: rand() * 6.28 });
+  var sky = []; for (var s0 = 0; s0 < 34; s0++) sky.push({ x: rand(), y: rand() * 0.8, a: 0.15 + rand() * 0.35 });
+
+  function coneR(y) { return 0.555 * (1 - y); }
+
+  /* ---------- Rajzolás ---------- */
+  var canvas = document.getElementById("tree"), ctx = canvas.getContext("2d");
+  var W = 0, H = 0, S = 1, cx = 0, baseY = 0, K = 1;
+  var rot = 0.35, tilt = 0.24, dragging = false, lastX = 0, vel = 0;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var born = {};
+  var live = null, liveFlashAt = 0;   // a modell valódi rejtett aktivációi írás közben
+  var t0 = performance.now();
+
+  function resize() {
+    var w = canvas.clientWidth || 320;
+    var h = Math.round(Math.min(w * 1.16, 560));
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.height = h + "px";
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = w; H = h; S = Math.min(h * 0.74, w * 0.92); cx = w / 2; baseY = h * 0.87; K = S / 400;
+  }
+  function proj(x, y, z) {
+    var ca = Math.cos(rot), sa = Math.sin(rot);
+    var X = x * ca + z * sa, Z = -x * sa + z * ca;
+    var ct = Math.cos(tilt), st = Math.sin(tilt);
+    var Y2 = y * ct + Z * st, Z2 = -y * st + Z * ct;
+    var sc = 3.2 / (3.2 + Z2);
+    return { x: cx + X * sc * S, y: baseY - Y2 * sc * S, s: sc, z: Z2 };
+  }
+  function depth(z) { var v = 1 - (z + 0.6) / 1.2; return 0.3 + 0.7 * Math.max(0, Math.min(1, v)); }
+  function grow(day, now) {
+    var b = born[day]; if (!b) return 1;
+    var p = Math.min(1, (now - b) / 900); if (p >= 1) return 1;
+    var c1 = 1.70158, c3 = c1 + 1; return Math.max(0, 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2));
+  }
+  function line(a, b, style, width) { ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  function glow(p, radius, rgb, alpha) {
+    if (radius < 0.5 || alpha <= 0) return;
+    var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
+    g.addColorStop(0, "rgba(" + rgb + "," + alpha + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, 6.2832); ctx.fill();
+  }
+  function starPath(p, R) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) { var rr = i % 2 ? R * 0.45 : R, a = -Math.PI / 2 + i * Math.PI / 5; ctx[i ? "lineTo" : "moveTo"](p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); }
+    ctx.closePath();
+  }
+  function helix(u, turns, scale, dir) { var y = 0.08 + 0.84 * u, r = coneR(y) * scale + 0.015, a = dir * u * 6.2832 * turns; return proj(Math.cos(a) * r, y, Math.sin(a) * r); }
+
+  function draw(now) {
+    var st = shownStage();
+    var time = reduced ? 2.0 : (now - t0) / 1000;
+    ctx.clearRect(0, 0, W, H);
+
+    // égbolt
+    for (var i = 0; i < sky.length; i++) { ctx.fillStyle = "rgba(233,241,236," + sky[i].a + ")"; ctx.fillRect(sky[i].x * W, sky[i].y * H, 1.2, 1.2); }
+
+    // tervrajz: a kész fa körvonala és a csillag helye
+    var tip = proj(0, 1.0, 0), bl = proj(-0.56, 0.06, 0), br = proj(0.56, 0.06, 0);
+    var ca0 = Math.cos(rot), sa0 = Math.sin(rot);
+    bl = proj(-0.56 * ca0, 0.06, 0.56 * sa0); br = proj(0.56 * ca0, 0.06, -0.56 * sa0);
+    ctx.setLineDash([3, 6]);
+    line(tip, bl, "rgba(178,177,171,.22)", 1); line(tip, br, "rgba(178,177,171,.22)", 1);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(178,177,171,.2)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (var e0 = 0; e0 <= 48; e0++) { var aa = e0 / 48 * 6.2832, pp = proj(Math.cos(aa) * 0.56, 0.06, Math.sin(aa) * 0.56); ctx[e0 ? "lineTo" : "moveTo"](pp.x, pp.y); }
+    ctx.stroke();
+
+    // törzs és gerinc
+    var topY = 0.02;
+    nodes.forEach(function (nd) { if (nd.day <= st) topY = Math.max(topY, nd.y + 0.03); });
+    line(proj(0, -0.13, 0), proj(0, 0.03, 0), "#6b4a2b", 7 * K);
+    if (st >= 1) line(proj(0, 0.03, 0), proj(0, Math.min(1, topY), 0), "rgba(74,156,119,.8)", 2.2 * K);
+
+    // ágak
+    nodes.forEach(function (nd) {
+      if (nd.day > st || nd.ring > 5) return;
+      var g = grow(nd.day, now), p = proj(nd.x * g, nd.y, nd.z * g), root = proj(0, nd.y + 0.055, 0);
+      line(root, p, "rgba(74,156,119," + (0.6 * depth(p.z)).toFixed(3) + ")", 1.6 * K);
+    });
+
+    // vezetékek (kapcsolatok súllyal)
+    edges.forEach(function (ed, idx) {
+      if (ed.day > st) return;
+      var A = nodes[ed.a], B = nodes[ed.b], g = grow(ed.day, now);
+      var pa = proj(A.x, A.y, A.z), pb = proj(B.x, B.y, B.z);
+      var al = (0.14 + 0.16 * ed.w / 1.8) * depth((pa.z + pb.z) / 2) * g;
+      line(pa, pb, "rgba(255,180,84," + al.toFixed(3) + ")", (0.5 + ed.w * 0.6) * K);
+      if (st >= 7 && !reduced) {
+        var slot = Math.floor(time / 2.4) % 3;
+        if (idx % 3 === slot) { var q = (time * 0.42 + ed.ph) % 1; glow({ x: pa.x + (pb.x - pa.x) * q, y: pa.y + (pb.y - pa.y) * q }, 5 * K, "255,236,190", 0.8 * Math.sin(Math.PI * q) * depth(pa.z)); }
+      }
+    });
+
+    // figyelem-ívek
+    if (st >= 12) arcs.forEach(function (ar) {
+      var A = nodes[ar.a], B = nodes[ar.b], pa = proj(A.x, A.y, A.z), pb = proj(B.x, B.y, B.z);
+      var mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2, out = mx >= cx ? 1 : -1;
+      var al = 0.22 + 0.2 * Math.sin(time * 1.3 + ar.ph);
+      ctx.strokeStyle = "rgba(150,205,240," + Math.max(0.05, al).toFixed(3) + ")"; ctx.lineWidth = 1.2 * K;
+      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(mx + out * 46 * K, my, pb.x, pb.y); ctx.stroke();
+    });
+
+    // girland (kontextus)
+    if (st >= 11) {
+      var upto = st >= 15 ? 1 : 0.5;
+      for (var u = 0; u <= upto; u += 1 / 150) {
+        var hp = helix(u, 4.5, 1.05, 1), tw = 0.5 + 0.5 * Math.sin(time * 2 + u * 60);
+        ctx.fillStyle = "rgba(255,240,205," + (0.75 * depth(hp.z) * (0.45 + 0.55 * tw)).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(hp.x, hp.y, 1.25 * K * hp.s, 0, 6.2832); ctx.fill();
+      }
+    }
+
+    // a terv fonala (21.) és az ellenőrző fények (22.)
+    if (st >= 21) {
+      var g21 = grow(21, now);
+      for (var u2 = 0; u2 <= g21; u2 += 1 / 90) {
+        var h2 = helix(u2, 3, 1.14, -1);
+        ctx.fillStyle = "rgba(150,205,240," + (0.7 * depth(h2.z)).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(h2.x, h2.y, 1.3 * K * h2.s, 0, 6.2832); ctx.fill();
+      }
+    }
+    if (st >= 22) {
+      for (var c22 = 0; c22 < 24; c22++) {
+        var a22 = c22 / 24 * 6.2832, p22 = proj(Math.cos(a22) * 0.62, 0.03, Math.sin(a22) * 0.62);
+        var tw22 = 0.55 + 0.45 * Math.sin(time * 1.6 + c22 * 0.8);
+        ctx.globalCompositeOperation = "lighter"; glow(p22, 6 * K * p22.s * grow(22, now), "120,220,160", 0.75 * depth(p22.z) * tw22); ctx.globalCompositeOperation = "source-over";
+      }
+    }
+
+    // ajándékok (eszközök, memória)
+    var items = [];
+    gifts.forEach(function (gf) {
+      if (gf.day > st) return;
+      var p = proj(Math.cos(gf.a) * gf.r, -0.1, Math.sin(gf.a) * gf.r);
+      items.push({ z: p.z, kind: "gift", p: p, g: grow(gf.day, now), c: gf.c });
+    });
+
+    // égők és díszek mélység szerint
+    var wave = st >= 24 ? (time * 0.38) % 1.35 : -9;
+    nodes.forEach(function (nd, idx) {
+      if (nd.day > st) return;
+      var g = grow(nd.day, now), p = proj(nd.x, nd.y, nd.z);
+      var act = st >= 3 ? 0.55 + 0.45 * Math.sin(time * nd.sp + nd.ph) : 0.6;
+      if (st >= 24) act = Math.min(1.5, act + 1.1 * Math.exp(-Math.pow(nd.y - wave, 2) / 0.012));
+      if (live && st >= 24) act = idx < 35 ? 0.1 + 1.35 * live[idx] : 0.3 + 1.2 * Math.exp(-(now - liveFlashAt) / 220);
+      items.push({ z: p.z, kind: "bulb", p: p, g: g, act: act, input: nd.ring === 0 && st < 4 });
+    });
+    ornaments.forEach(function (or) {
+      if (or.day > st) return;
+      var nd = nodes[or.node], p = proj(nd.x * 0.93, nd.y - 0.062, nd.z * 0.93);
+      items.push({ z: p.z, kind: "orn", p: p, g: grow(or.day, now), c: or.c });
+    });
+    items.sort(function (a, b) { return b.z - a.z; });
+    items.forEach(function (it) {
+      var d = depth(it.z), p = it.p;
+      if (it.kind === "bulb") {
+        ctx.globalCompositeOperation = "lighter";
+        glow(p, 17 * K * p.s * it.g * (0.6 + 0.5 * it.act), "255,170,70", 0.5 * d * it.act);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(255," + Math.round(214 + 30 * Math.min(1, it.act)) + "," + Math.round(150 + 70 * Math.min(1, it.act)) + "," + (0.55 + 0.45 * d).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.4 * K * p.s * it.g, 0, 6.2832); ctx.fill();
+      } else if (it.kind === "orn") {
+        var r = 5.2 * K * p.s * it.g;
+        ctx.fillStyle = "rgba(" + it.c + "," + (0.5 + 0.5 * d).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255," + (0.5 * d).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.3, r * 0.28, 0, 6.2832); ctx.fill();
+      } else {
+        var sz = 22 * K * p.s * it.g;
+        ctx.fillStyle = "rgba(" + it.c + "," + (0.55 + 0.4 * d).toFixed(3) + ")"; ctx.fillRect(p.x - sz / 2, p.y - sz, sz, sz);
+        ctx.fillStyle = "rgba(13,27,30,.55)"; ctx.fillRect(p.x - sz * 0.07, p.y - sz, sz * 0.14, sz); ctx.fillRect(p.x - sz / 2, p.y - sz * 0.57, sz, sz * 0.14);
+      }
+    });
+
+    // ágens-szikrák
+    function spark(offset, rgb, trail) {
+      var raw = (time * 0.055 + offset) % 2, u = raw > 1 ? 2 - raw : raw;
+      for (var k = trail; k >= 0; k--) {
+        var uu = u - (raw > 1 ? -1 : 1) * k * 0.006; if (uu < 0 || uu > 1) continue;
+        var sp = helix(uu, 3.5, 1.32, -1);
+        ctx.globalCompositeOperation = "lighter"; glow(sp, (k ? 5 : 13) * K, rgb, (k ? 0.35 * (1 - k / (trail + 1)) : 0.95)); ctx.globalCompositeOperation = "source-over";
+      }
+    }
+    if (st >= 17) spark(0.1, "190,228,255", st >= 18 ? 26 : 6);
+    if (st >= 23) spark(1.1, "255,150,170", 26);
+
+    // csillag
+    var sp0 = proj(0, 1.035, 0);
+    if (st >= 24) {
+      ctx.globalCompositeOperation = "lighter"; glow(sp0, 46 * K * (1 + 0.12 * Math.sin(time * 2.2)), "255,220,140", 0.6); ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#ffe9a8"; starPath(sp0, 15 * K * grow(24, now)); ctx.fill();
+      ctx.fillStyle = "rgba(233,241,236,.7)";
+      flakes.forEach(function (fl) { var yy = (fl.y + time * 0.035 * fl.s) % 1, xx = fl.x + Math.sin(time * 0.6 + fl.d) * 0.012; ctx.beginPath(); ctx.arc(xx * W, yy * H, 1.3 * fl.s, 0, 6.2832); ctx.fill(); });
+    } else {
+      ctx.setLineDash([2, 4]); ctx.strokeStyle = "rgba(255,214,120,.4)"; ctx.lineWidth = 1; starPath(sp0, 13 * K); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  var needsDraw = true;
+  function frame(now) {
+    if (!dragging) { if (!reduced) rot += 0.0032 + vel; vel *= 0.94; }
+    if (!reduced || needsDraw) { draw(now); needsDraw = false; }
+    requestAnimationFrame(frame);
+  }
+  canvas.addEventListener("pointerdown", function (ev) { dragging = true; lastX = ev.clientX; vel = 0; try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} });
+  canvas.addEventListener("pointermove", function (ev) { if (!dragging) return; var dx = ev.clientX - lastX; lastX = ev.clientX; rot += dx * 0.009; vel = dx * 0.0009; needsDraw = true; });
+  function endDrag() { dragging = false; }
+  canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
+  window.addEventListener("resize", function () { resize(); needsDraw = true; });
+
+  /* ---------- Felület ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var track = $("track");
+  for (var d0 = 1; d0 <= 24; d0++) { var seg = document.createElement("i"); if (d0 === 9 || d0 === 17 || d0 === 24) seg.className = "sep"; track.appendChild(seg); }
+
+  function renderStatus() {
+    $("count").textContent = stage + " / 24";
+    Array.prototype.forEach.call(track.children, function (el, i) { el.classList.toggle("on", i < stage); });
+    var cta = $("cta"), wait = $("wait");
+    if (stage < unlocked) {
+      cta.hidden = false; wait.hidden = true;
+      cta.textContent = "Kinyitom " + article(stage + 1) + " " + (stage + 1) + ". ablakot";
+    } else {
+      cta.hidden = true; wait.hidden = false;
+      wait.textContent = unlocked === 0 ? "Az első ablak december 1-jén nyílik."
+        : stage >= 24 ? "A fa elkészült. Boldog karácsonyt!"
+        : "A mai ablak nyitva. A következő holnap nyílik.";
+    }
+  }
+
+  function renderDoors() {
+    var box = $("doors"); box.textContent = "";
+    for (var d = 1; d <= 24; d++) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.day = d; b.dataset.act = actOf(d);
+      var state = d <= stage ? "open" : d > unlocked ? "locked" : d === stage + 1 ? "next" : "waiting";
+      b.className = "door " + state;
+      var label = state === "open" ? TITLES[d] : state === "next" ? "Nyitható" : state === "waiting" ? "Előbb a(z) " + (stage + 1) + "." : "dec. " + d + ".";
+      if (previewOn && state !== "open") label = TITLES[d];
+      var n = document.createElement("span"); n.className = "n"; n.textContent = d;
+      var t = document.createElement("span"); t.className = "t"; t.textContent = label;
+      b.appendChild(n); b.appendChild(t);
+      b.setAttribute("aria-label", d + ". ablak: " + (state === "open" ? TITLES[d] + ", megnyitva" : state === "next" ? "nyitható" : state === "waiting" ? "előbb nyisd ki a korábbi ablakot" : "december " + d + (d === 1 ? "-jén" : [2, 3, 6, 8, 13, 16, 18, 20, 23].indexOf(d) >= 0 ? "-án" : "-én") + " nyílik"));
+      if (state === "locked") b.disabled = true;
+      box.appendChild(b);
+    }
+  }
+
+  function el(tag, cls, html) { var x = document.createElement(tag); if (cls) x.className = cls; if (html != null) x.innerHTML = html; return x; }
+
+  var LESSONS = {
+    1: function (root) {
+      var body = el("div", "body");
+      body.appendChild(el("p", null, "A fa legalsó ágán ma kigyullad az első égő. Ez egy neuron: a legkisebb alkatrész, amiből minden mai AI-modell épül."));
+      body.appendChild(el("p", null, "Egy neuron három dolgot csinál. Megkapja a bemeneteit, mindegyiket megszorozza egy súllyal, és az eredményt összeadja. Ha az összeg nulla fölé jut, jelez."));
+      body.appendChild(el("p", null, "Próbáld ki. Ez a neuron arról dönt, felkapcsolja-e a fa égőjét. Két dolgot figyel: mennyire van sötét, és van-e otthon valaki."));
+      body.appendChild(el("p", "note", "Figyeld meg: ha senki nincs otthon, koromsötétben is alig pislákol. A súlyok mondják meg, mi mennyit számít."));
+      root.appendChild(body);
+
+      var w = el("div", "widget");
+      w.innerHTML =
+        '<div class="ctrl"><label for="in-dark"><span>Mennyire van sötét?</span><output id="out-dark">0,50</output></label>' +
+        '<input type="range" id="in-dark" min="0" max="1" step="0.05" value="0.5"><div class="ends"><span>világos</span><span>koromsötét</span></div></div>' +
+        '<div class="ctrl"><label for="in-home"><span>Van otthon valaki?</span><output id="out-home">0,50</output></label>' +
+        '<input type="range" id="in-home" min="0" max="1" step="0.05" value="0.5"><div class="ends"><span>senki</span><span>mindenki</span></div></div>' +
+        '<div class="result"><div class="bulb" id="bulb" aria-hidden="true"></div><div><div class="calc" id="calc"></div><div class="verdict" id="verdict"></div></div></div>';
+      root.appendChild(w);
+
+      var W1 = 0.8, W2 = 0.6, BIAS = -0.7;
+      function update() {
+        var a = parseFloat($("in-dark").value), b = parseFloat($("in-home").value);
+        var sum = W1 * a + W2 * b + BIAS, out = Math.max(0, sum), bright = Math.min(1, out / (W1 + W2 + BIAS));
+        $("out-dark").textContent = hu(a, 2); $("out-home").textContent = hu(b, 2);
+        $("calc").innerHTML = "0,8 × " + hu(a, 2) + " + 0,6 × " + hu(b, 2) + " − 0,7 = <b>" + hu(sum, 2).replace("-", "−") + "</b>";
+        $("verdict").textContent = out > 0.0001 ? "Az égő világít, " + Math.round(bright * 100) + "% erővel." : "Az égő sötét marad.";
+        $("bulb").style.setProperty("--b", bright.toFixed(3));
+      }
+      $("in-dark").addEventListener("input", update); $("in-home").addEventListener("input", update);
+      update();
+
+      var added = el("div", "added", "<span>Ma ez került a fára:</span>");
+      ["2 bemenet", "1 neuron", "2 súlyozott vezeték"].forEach(function (c) { added.appendChild(el("span", "chip", c)); });
+      root.appendChild(added);
+      root.appendChild(el("p", "next", "<b>Holnap: a súlyok.</b> Ma előre be voltak állítva. Holnap te csavarhatod őket, és kiderül, miért ezeken múlik minden."));
+    }
+  };
+
+  LESSONS[24] = function (root) {
+    var body = el("div", "body");
+    body.appendChild(el("p", null, "Felkerült a csillag, a fa elkészült. Huszonnégy nap alatt egy valódi, pici nyelvi modellt raktál össze, és most először fut végig a törzstől a csúcsig."));
+    body.appendChild(el("p", null, "Írd be, kinek szól, válassz hangnemet, és a fa megírja az üdvözletet. Közben nézz fel rá: a 35 égő a modell 35 rejtett neuronja, és úgy villannak, ahogy a következő szót választja."));
+    body.appendChild(el("p", "note", "A háló " + LM.params.toLocaleString("hu-HU") + " súlyból áll, és a te böngésződben fut. A név, amit beírsz, nem megy sehova."));
+    root.appendChild(body);
+
+    var w = el("div", "widget");
+    w.innerHTML =
+      '<label class="field" for="g-name"><span>Kinek szól?</span><input type="text" id="g-name" maxlength="24" autocomplete="off" placeholder="például Anna"></label>' +
+      '<fieldset class="tones"><legend>Hangnem</legend><div>' +
+      '<label><input type="radio" name="g-tone" id="g-tone-0" value="0" checked><span>Meleg</span></label>' +
+      '<label><input type="radio" name="g-tone" id="g-tone-1" value="1"><span>Vicces</span></label>' +
+      '<label><input type="radio" name="g-tone" id="g-tone-2" value="2"><span>Kollégának</span></label></div></fieldset>' +
+      '<div class="card" id="g-card" aria-live="polite"></div>' +
+      '<div class="log" id="g-log"></div>' +
+      '<div class="row"><button class="cta" id="g-go" type="button">Írjon egy másikat</button><button class="btn2" id="g-copy" type="button">Másolás</button></div>';
+    root.appendChild(w);
+
+    var full = "";
+    function write() {
+      clearInterval(writeTimer);
+      var tone = 0; [0, 1, 2].forEach(function (i) { if ($("g-tone-" + i).checked) tone = i; });
+      var name = $("g-name").value.trim() || "Olvasó";
+      // Az ágens köre: vázlatok íratása a hálóval, ellenőrzés, választás.
+      var drafts = 0, fails = {}, good = [];
+      while (drafts < 6 || (!good.length && drafts < 30)) {
+        var d = LM.generate(tone, 0.8, Math.random), why = checkDraft(d); drafts++;
+        if (why) fails[why] = (fails[why] || 0) + 1; else good.push(d);
+      }
+      var failed = drafts - good.length, parts = Object.keys(fails).map(function (k) { return k + ": " + fails[k]; });
+      $("g-log").textContent = "Vázlat: " + drafts + " · Kiesett az önellenőrzésen: " + failed + (parts.length ? " (" + parts.join(", ") + ")" : "") + " · Megfelelt: " + good.length;
+      if (!good.length) { $("g-card").textContent = "Most egyik vázlat sem ment át az ellenőrzésen. Próbáld újra."; full = ""; return; }
+      var pick = good[Math.floor(Math.random() * good.length)];
+      full = detok(pick.tokens, name);
+      if (reduced) { $("g-card").textContent = full; return; }
+      var hmax = 0.001; pick.acts.forEach(function (h) { for (var k = 0; k < h.length; k++) if (h[k] > hmax) hmax = h[k]; });
+      var i = 0; $("g-card").textContent = "";
+      writeTimer = setInterval(function () {
+        if (i >= pick.tokens.length) { clearInterval(writeTimer); live = null; return; }
+        var h = pick.acts[i], l = new Float32Array(h.length); for (var k = 0; k < h.length; k++) l[k] = Math.sqrt(Math.min(1, h[k] / hmax));
+        live = l; liveFlashAt = performance.now(); i++;
+        $("g-card").textContent = detok(pick.tokens.slice(0, i), name);
+      }, 230);
+    }
+    $("g-go").addEventListener("click", write);
+    [0, 1, 2].forEach(function (i) { $("g-tone-" + i).addEventListener("change", write); });
+    $("g-name").addEventListener("change", write);
+    $("g-copy").addEventListener("click", function () {
+      var b = this; if (!full || !navigator.clipboard) { b.textContent = "Jelöld ki a szöveget"; return; }
+      navigator.clipboard.writeText(full).then(function () { b.textContent = "Kimásolva"; }, function () { b.textContent = "Jelöld ki a szöveget"; });
+      setTimeout(function () { b.textContent = "Másolás"; }, 2500);
+    });
+    write();
+  };
+
+  var cleanups = [];
+  /* ================= Leckék 2–23 ================= */
+  var C = { frost: "#eceae4", muted: "#b2b1ab", line: "#666a72", ember: "#e8b44c", spruce: "#62d296", berry: "#ff8a7a", sky: "#eceae4", night: "#0b0c0e" };
+  var TONE_LABELS = ["Meleg", "Vicces", "Kollégának"];
+
+  function textBlock(root, paras, note) {
+    var body = el("div", "body");
+    paras.forEach(function (t) { body.appendChild(el("p", null, t)); });
+    if (note) body.appendChild(el("p", "note", note));
+    root.appendChild(body);
+  }
+  function widget(root, html, wide) { var w = el("div", "widget" + (wide ? " wide" : ""), html); root.appendChild(w); return w; }
+  function finish(root, chips, next) {
+    var added = el("div", "added", "<span>Ma ez került a fára:</span>");
+    chips.forEach(function (c) { added.appendChild(el("span", "chip", c)); });
+    root.appendChild(added);
+    if (next) root.appendChild(el("p", "next", next));
+  }
+  function sliderHtml(id, label, min, max, step, val, ends) {
+    return '<div class="ctrl"><label for="' + id + '"><span>' + label + '</span><output id="' + id + '-o"></output></label>' +
+      '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">' +
+      (ends ? '<div class="ends"><span>' + ends[0] + '</span><span>' + ends[1] + '</span></div>' : "") + '</div>';
+  }
+  function num(id) { return parseFloat($(id).value); }
+  function toneHtml(p, legend) {
+    var h = '<fieldset class="tones"><legend>' + (legend || "Hangnem") + '</legend><div>';
+    TONE_LABELS.forEach(function (t, i) { h += '<label><input type="radio" name="' + p + '" id="' + p + '-' + i + '" value="' + i + '"' + (i ? "" : " checked") + '><span>' + t + '</span></label>'; });
+    return h + '</div></fieldset>';
+  }
+  function getTone(p) { for (var i = 0; i < 3; i++) if ($(p + "-" + i).checked) return i; return 0; }
+  function onTone(p, f) { for (var i = 0; i < 3; i++) $(p + "-" + i).addEventListener("change", f); }
+  function prep(cv, hgt) {
+    var w = cv.clientWidth || 300, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.height = hgt + "px"; cv.width = Math.round(w * dpr); cv.height = Math.round(hgt * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, hgt);
+    c.font = "12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    return { c: c, w: w, h: hgt };
+  }
+  function axes(g, x0, x1, y0, y1, xl, yl) {
+    var L = 40, R = 24, T = 10, B = 26, c = g.c;
+    var X = function (x) { return L + (x - x0) / (x1 - x0) * (g.w - L - R); };
+    var Y = function (y) { return g.h - B - (y - y0) / (y1 - y0) * (g.h - B - T); };
+    c.strokeStyle = C.line; c.lineWidth = 1; c.beginPath(); c.moveTo(L, T); c.lineTo(L, g.h - B); c.lineTo(g.w - R, g.h - B); c.stroke();
+    c.fillStyle = C.muted; c.textAlign = "right"; c.textBaseline = "middle";
+    c.fillText(yl[1], L - 6, Y(y1)); c.fillText(yl[0], L - 6, Y(y0));
+    c.textAlign = "center"; c.textBaseline = "top";
+    c.fillText(xl[0], X(x0), g.h - B + 6); c.fillText(xl[1], X(x1), g.h - B + 6);
+    if (xl[2]) c.fillText(xl[2], (X(x0) + X(x1)) / 2, g.h - B + 6);
+    return { X: X, Y: Y };
+  }
+  function curve(g, ax, f, x0, x1, color, width) {
+    var c = g.c; c.strokeStyle = color; c.lineWidth = width || 2; c.beginPath();
+    for (var i = 0; i <= 160; i++) { var x = x0 + (x1 - x0) * i / 160, y = f(x); c[i ? "lineTo" : "moveTo"](ax.X(x), ax.Y(y)); }
+    c.stroke();
+  }
+  function dot(g, x, y, r, color) { g.c.fillStyle = color; g.c.beginPath(); g.c.arc(x, y, r, 0, 6.2832); g.c.fill(); }
+  function isPunct(w) { return /^[,.!:]$/.test(w); }
+  function sentCount(toks) { var n = 0; toks.forEach(function (w) { if (w === "." || w === "!") n++; }); return n; }
+  function wordCount(toks) { return toks.filter(function (w) { return !isPunct(w); }).length; }
+  function ctxIds(ids) { var c = [0, 0, 0, 0].concat(ids); return c.slice(c.length - 4); }
+  function topK(logp, k) {
+    var ids = []; for (var i = 1; i < logp.length; i++) ids.push(i);   // a 0. a technikai kezdőjel
+    ids.sort(function (a, b) { return logp[b] - logp[a]; });
+    return ids.slice(0, k);
+  }
+  function showTok(w) { return w === "<NÉV>" ? "[név]" : w === "<vége>" ? "[vége]" : w; }
+  function pct(p) { return p >= 0.995 ? "99%+" : p < 0.01 ? "<1%" : Math.round(p * 100) + "%"; }
+  function goodDraft(tone, temp) { for (var i = 0; i < 40; i++) { var d = LM.generate(tone, temp || 0.8, Math.random); if (!checkDraft(d)) return d; } return d; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  /* mondatokra bontás: [ [szavak], ... ] */
+  function sentences(toks) {
+    var out = [], cur = [];
+    toks.forEach(function (w) { cur.push(w); if (w === "." || w === "!") { out.push(cur); cur = []; } });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  function sentType(s) {
+    var t = s.join(" ");
+    if (/^(Kívánok|Békés|Meghitt|Nyugodt|Boldog|Vidám|Szép) /.test(t)) return "kívánság";
+    if (/^Legyen /.test(t)) return "hangulat";
+    if (/^Teljen /.test(t)) return "program";
+    if (/^(Az új év|Köszönöm|Jövőre|Jó volt)/.test(t)) return "új év";
+    if (/^(Ezt|A neuronjaim|Egy tanuló|Huszonnégy|Kicsi|Csak)/.test(t)) return "a fa szól";
+    return "egyéb";
+  }
+
+  /* ---------- 2. A súlyok ---------- */
+  LESSONS[2] = function (root) {
+    textBlock(root, [
+      "Tegnap volt egy hiba a neuronban: ha koromsötét van, de senki sincs otthon, az égő akkor is pislákol. Ma ezt javítod ki, kizárólag a számok csavargatásával.",
+      "A súly azt mondja meg, mennyire számít egy bemenet. A torzítás egy küszöb: ennyivel kell túllépni a nullát, hogy a neuron jelezzen.",
+      "A feladat: az égő csak akkor világítson, ha sötét van, és van otthon valaki. Állítsd be a három csúszkát úgy, hogy mind a négy sor zöld legyen."
+    ], "A gép tanuláskor pontosan ezt csinálja, csak nem kézzel, és nem három, hanem akár több milliárd számmal.");
+    widget(root,
+      sliderHtml("w2-a", "Súly: sötétség", -1, 1.5, 0.05, 0.8) + sliderHtml("w2-b", "Súly: van otthon valaki", -1, 1.5, 0.05, 0.6) +
+      sliderHtml("w2-c", "Torzítás", -1.5, 0.5, 0.05, -0.7) +
+      '<div class="cases" id="w2-cases"></div><div class="verdict" id="w2-v"></div>');
+    var CASES = [[1, 1, true, "Sötét van, otthon vannak"], [1, 0, false, "Sötét van, senki sincs otthon"], [0, 1, false, "Világos van, otthon vannak"], [0, 0, false, "Világos van, senki sincs otthon"]];
+    function upd() {
+      var a = num("w2-a"), b = num("w2-b"), c = num("w2-c"), ok = 0, h = "";
+      $("w2-a-o").textContent = hu(a, 2); $("w2-b-o").textContent = hu(b, 2); $("w2-c-o").textContent = hu(c, 2).replace("-", "−");
+      CASES.forEach(function (k) {
+        var s = a * k[0] + b * k[1] + c, on = s > 0, good = on === k[2]; ok += good;
+        h += '<div class="case ' + (good ? "good" : "bad") + '"><span>' + k[3] + '</span><span class="mono">' + hu(s, 2).replace("-", "−") + '</span><span>' + (on ? "ég" : "sötét") + (good ? " ✓" : " ✗") + '</span></div>';
+      });
+      $("w2-cases").innerHTML = h;
+      $("w2-v").textContent = ok === 4 ? "Mind a négy stimmel. Ezt hívják ÉS-kapunak: csak akkor jelez, ha mindkét feltétel teljesül." : ok + " / 4 stimmel. A számok a sorok közepén az összegek; ami nulla fölött van, az ég.";
+    }
+    ["w2-a", "w2-b", "w2-c"].forEach(function (id) { $(id).addEventListener("input", upd); }); upd();
+    finish(root, ["2 új súly", "1 torzítás", "3 égő az alsó ágakon"], "<b>Holnap: az aktiváció.</b> Mi dönti el, hogy az összegből fény lesz-e, és miért nem elég egy sima kapcsoló?");
+  };
+
+  /* ---------- 3. Az aktiváció ---------- */
+  LESSONS[3] = function (root) {
+    textBlock(root, [
+      "A neuron összead, aztán dönt: mit kezdjen az összeggel? Ezt a döntést hívják aktivációs függvénynek.",
+      "A legegyszerűbb a lépcső: nulla alatt ki, fölötte be. A fánk a ReLU-t használja: ami negatív, abból nulla lesz, a többi marad, ahogy van. A szigmoid lágy átmenetet ad nulla és egy között.",
+      "Miért kell egyáltalán? Görbület nélkül akárhány neuront kötnél egymás után, az egész egyetlen nagy szorzás-összeadás maradna, és a háló csak egyenes vonalakat tudna húzni."
+    ], "Húzd a csúszkát, és nézd, mit ad vissza a három függvény ugyanarra az összegre.");
+    widget(root,
+      '<fieldset class="tones"><legend>Függvény</legend><div>' +
+      '<label><input type="radio" name="a3" id="a3-0" value="0"><span>Lépcső</span></label>' +
+      '<label><input type="radio" name="a3" id="a3-1" value="1" checked><span>ReLU</span></label>' +
+      '<label><input type="radio" name="a3" id="a3-2" value="2"><span>Szigmoid</span></label></div></fieldset>' +
+      sliderHtml("a3-z", "A neuron összege", -3, 3, 0.05, 0.6) +
+      '<canvas class="plot" id="a3-cv" role="img" aria-label="Az aktivációs függvény grafikonja"></canvas><div class="verdict" id="a3-v"></div>');
+    var F = [function (z) { return z > 0 ? 1 : 0; }, function (z) { return Math.max(0, z); }, function (z) { return 1 / (1 + Math.exp(-z)); }];
+    var NAMES = ["A lépcső", "A ReLU", "A szigmoid"];
+    function sel() { for (var i = 0; i < 3; i++) if ($("a3-" + i).checked) return i; return 1; }
+    function upd() {
+      var z = num("a3-z"), k = sel(), ymax = k === 1 ? 3 : 1, g = prep($("a3-cv"), 180);
+      $("a3-z-o").textContent = hu(z, 2).replace("-", "−");
+      var ax = axes(g, -3, 3, 0, ymax, ["−3", "3", "összeg"], ["0", String(ymax)]);
+      F.forEach(function (f, i) { if (i !== k) curve(g, ax, function (x) { return Math.min(ymax, f(x)); }, -3, 3, "rgba(178,177,171,.25)", 1.2); });
+      curve(g, ax, F[k], -3, 3, C.ember, 2.4);
+      dot(g, ax.X(z), ax.Y(F[k](z)), 6, C.frost);
+      $("a3-v").textContent = NAMES[k] + " erre " + hu(F[k](z), 2) + " fényerőt ad.";
+    }
+    for (var i = 0; i < 3; i++) $("a3-" + i).addEventListener("change", upd);
+    $("a3-z").addEventListener("input", upd); upd();
+    finish(root, ["ReLU minden égőben", "pislákolás"], "<b>Holnap: egy réteg.</b> Egy neuron egy dologról dönt. Mi történik, ha egymás mellé teszünk többet?");
+  };
+
+  /* ---------- 4. Egy réteg ---------- */
+  LESSONS[4] = function (root) {
+    textBlock(root, [
+      "Egy neuron egyetlen kérdésre felel. Ha ugyanazokat a bemeneteket több neuron kapja meg, mindegyik a saját súlyaival, akkor egyszerre több kérdésre kapsz választ. Ez egy réteg.",
+      "Itt három neuron figyeli ugyanazt a két bemenetet. Az égősor a régi ismerős. Az ablakdísz csak a sötétségre figyel. A csillag inkább arra, hogy van-e otthon valaki.",
+      "A táblázat a réteg súlyai. Egy igazi modellben ilyen táblázatokból áll szinte minden: a fánk egyik táblázata 60 sorból és 35 oszlopból áll."
+    ], "Ma kilenc égő gyullad ki az alsó két ágon: ez a fa első teljes rétege.");
+    widget(root,
+      sliderHtml("l4-a", "Mennyire van sötét?", 0, 1, 0.05, 0.8, ["világos", "koromsötét"]) +
+      sliderHtml("l4-b", "Van otthon valaki?", 0, 1, 0.05, 0.3, ["senki", "mindenki"]) +
+      '<div class="tf-bars" id="l4-bars"></div>' +
+      '<div class="scroll"><table class="wt"><thead><tr><th></th><th>sötétség</th><th>otthon</th><th>torzítás</th></tr></thead><tbody>' +
+      '<tr><th>Égősor</th><td>0,8</td><td>0,6</td><td>−0,7</td></tr><tr><th>Ablakdísz</th><td>1,0</td><td>0,0</td><td>−0,5</td></tr><tr><th>Csillag</th><td>0,3</td><td>1,0</td><td>−0,6</td></tr></tbody></table></div>');
+    var W = [["Égősor", 0.8, 0.6, -0.7], ["Ablakdísz", 1, 0, -0.5], ["Csillag", 0.3, 1, -0.6]];
+    function upd() {
+      var a = num("l4-a"), b = num("l4-b"), h = "";
+      $("l4-a-o").textContent = hu(a, 2); $("l4-b-o").textContent = hu(b, 2);
+      W.forEach(function (w) {
+        var o = Math.max(0, w[1] * a + w[2] * b + w[3]), mx = Math.max(0, w[1] + w[2] + w[3]), f = Math.min(1, o / mx);
+        h += '<div class="tf-bar"><span>' + w[0] + '</span><span class="track2"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span><span class="mono">' + hu(o, 2) + '</span></div>';
+      });
+      $("l4-bars").innerHTML = h;
+    }
+    $("l4-a").addEventListener("input", upd); $("l4-b").addEventListener("input", upd); upd();
+    finish(root, ["az első teljes réteg", "9 neuron"], "<b>Holnap: több réteg.</b> Van egy egyszerű feladat, amit egyetlen réteg sehogy sem tud megoldani.");
+  };
+
+  /* ---------- 5. Több réteg ---------- */
+  LESSONS[5] = function (root) {
+    textBlock(root, [
+      "A fán két kapcsoló van. A feladat: a csúcsdísz akkor égjen, ha pontosan az egyik kapcsoló van felkapcsolva. Ha mindkettő fent van, vagy egyik sem, akkor maradjon sötét.",
+      "Ez a híres XOR-feladat, és egyetlen neuron bebizonyíthatóan nem tudja megoldani, akárhogy állítod a súlyait. 1969-ben ez a felismerés évekre lelassította a neurális hálók kutatását.",
+      "A megoldás egy közbülső, rejtett réteg. Az egyik rejtett neuron megszámolja, hány kapcsoló van fent, a másik csak akkor jelez, ha mindkettő. A kimenet az elsőből levonja a második kétszeresét."
+    ], "Kattints a kapcsolókra, és kövesd, mit csinál a két rejtett neuron.");
+    widget(root,
+      '<div class="row"><button class="switch" id="x5-a" type="button" aria-pressed="false">A kapcsoló: le</button><button class="switch" id="x5-b" type="button" aria-pressed="false">B kapcsoló: le</button></div>' +
+      '<div class="tf-bars" id="x5-bars"></div><div class="result"><div class="bulb" id="x5-bulb" aria-hidden="true"></div><div class="verdict" id="x5-v"></div></div>');
+    var A = 0, B = 0;
+    function upd() {
+      var h1 = Math.max(0, A + B), h2 = Math.max(0, A + B - 1), o = Math.max(0, h1 - 2 * h2);
+      $("x5-a").textContent = "A kapcsoló: " + (A ? "fent" : "le"); $("x5-a").setAttribute("aria-pressed", A ? "true" : "false");
+      $("x5-b").textContent = "B kapcsoló: " + (B ? "fent" : "le"); $("x5-b").setAttribute("aria-pressed", B ? "true" : "false");
+      $("x5-bars").innerHTML =
+        '<div class="tf-bar"><span>Rejtett 1: hány van fent</span><span class="track2"><i style="width:' + h1 * 50 + '%"></i></span><span class="mono">' + h1 + '</span></div>' +
+        '<div class="tf-bar"><span>Rejtett 2: mindkettő</span><span class="track2"><i style="width:' + h2 * 50 + '%"></i></span><span class="mono">' + h2 + '</span></div>' +
+        '<div class="tf-bar"><span>Kimenet: ' + h1 + ' − 2 × ' + h2 + '</span><span class="track2"><i style="width:' + o * 50 + '%"></i></span><span class="mono">' + o + '</span></div>';
+      $("x5-bulb").style.setProperty("--b", o);
+      $("x5-v").textContent = o ? "A csúcsdísz ég: pontosan egy kapcsoló van fent." : (A && B ? "Mindkettő fent van, ezért sötét marad." : "Egyik sincs fent, ezért sötét marad.");
+    }
+    $("x5-a").addEventListener("click", function () { A = 1 - A; upd(); });
+    $("x5-b").addEventListener("click", function () { B = 1 - B; upd(); });
+    upd();
+    finish(root, ["rejtett réteg", "7 neuron a harmadik ágon"], "<b>Holnap: a hiba.</b> Eddig mi állítottuk a súlyokat. Ahhoz, hogy a gép magától tanuljon, előbb mérnie kell, mennyire téved.");
+  };
+
+  /* ---------- 6–7. közös adat ---------- */
+  var XS = [0.2, 0.4, 0.6, 0.8, 1.0], YS = [0.18, 0.3, 0.52, 0.62, 0.81];
+  function lossAt(w) { var s = 0; for (var i = 0; i < 5; i++) s += Math.pow(w * XS[i] - YS[i], 2); return s / 5; }
+  function gradAt(w) { var s = 0; for (var i = 0; i < 5; i++) s += 2 * (w * XS[i] - YS[i]) * XS[i]; return s / 5; }
+  var WBEST = (function () { var a = 0, b = 0; for (var i = 0; i < 5; i++) { a += XS[i] * YS[i]; b += XS[i] * XS[i]; } return a / b; })();
+  function drawFit(cv, w) {
+    var g = prep(cv, 170), ax = axes(g, 0, 1, 0, 1.4, ["0", "1", "sötétség"], ["0", "1,4"]);
+    curve(g, ax, function (x) { return Math.min(1.4, w * x); }, 0, 1, C.ember, 2.2);
+    for (var i = 0; i < 5; i++) {
+      var px = ax.X(XS[i]), py = ax.Y(YS[i]), qy = ax.Y(Math.min(1.4, w * XS[i]));
+      g.c.strokeStyle = C.berry; g.c.lineWidth = 1.5; g.c.beginPath(); g.c.moveTo(px, py); g.c.lineTo(px, qy); g.c.stroke();
+      dot(g, px, py, 4.5, C.frost);
+    }
+  }
+  function drawLoss(cv, w, path) {
+    var g = prep(cv, 170), ax = axes(g, 0, 1.6, 0, 0.4, ["0", "1,6", "súly"], ["0", "0,4"]);
+    curve(g, ax, function (x) { return Math.min(0.4, lossAt(x)); }, 0, 1.6, C.sky, 2);
+    (path || []).forEach(function (p, i) { if (p >= 0 && p <= 1.6) dot(g, ax.X(p), ax.Y(Math.min(0.4, lossAt(p))), 3, "rgba(232,180,76," + (0.25 + 0.5 * i / path.length) + ")"); });
+    if (w >= 0 && w <= 1.6) dot(g, ax.X(w), ax.Y(Math.min(0.4, lossAt(w))), 6.5, C.ember);
+  }
+
+  /* ---------- 6. A hiba ---------- */
+  LESSONS[6] = function (root) {
+    textBlock(root, [
+      "Öt este feljegyeztük, mennyire volt sötét, és milyen fényerőt szerettünk volna. Ezek a fehér pontok. A narancs vonal a neuron jóslata, egyetlen súllyal: fényerő = súly × sötétség.",
+      "A piros szakaszok a tévedések. Ha mindegyiket négyzetre emeljük és átlagoljuk, egyetlen számot kapunk: a hibát. Minél kisebb, annál jobb a háló.",
+      "Az alsó grafikon megmutatja a hibát minden lehetséges súlyra. Keresd meg a völgy alját a csúszkával."
+    ], "A négyzetre emelés miatt a nagy tévedések sokkal többet számítanak, mint a kicsik.");
+    widget(root,
+      sliderHtml("e6-w", "Súly", 0, 1.6, 0.01, 0.4) +
+      '<canvas class="plot" id="e6-fit" role="img" aria-label="Mérési pontok és a neuron jóslata"></canvas>' +
+      '<canvas class="plot" id="e6-loss" role="img" aria-label="A hiba a súly függvényében"></canvas><div class="verdict" id="e6-v"></div>');
+    function upd() {
+      var w = num("e6-w"), L = lossAt(w);
+      $("e6-w-o").textContent = hu(w, 2);
+      drawFit($("e6-fit"), w); drawLoss($("e6-loss"), w);
+      $("e6-v").textContent = "Hiba: " + hu(L, 4) + (Math.abs(w - WBEST) < 0.02 ? ". Megvan a völgy alja." : Math.abs(w - WBEST) < 0.1 ? ". Már nagyon közel vagy." : ".");
+    }
+    $("e6-w").addEventListener("input", upd); upd();
+    finish(root, ["hibamérő", "3 égő a negyedik ágon"], "<b>Holnap: a tanulás.</b> Te most szemre találtad meg a völgyet. A gép lépésenként gurul le bele.");
+  };
+
+  /* ---------- 7. A tanulás ---------- */
+  LESSONS[7] = function (root) {
+    textBlock(root, [
+      "A gép nem látja az egész grafikont, csak azt, hogy ott, ahol éppen áll, merre lejt a talaj. Ez a gradiens. Tesz egy kis lépést lefelé, aztán újra megnézi.",
+      "A lépés nagyságát a tanulási ráta adja meg. Ha túl kicsi, a tanulás nagyon lassú. Ha túl nagy, a golyó átugrik a völgyön, és egyre messzebbre pattog.",
+      "Próbáld ki 0,5-ös rátával, aztán 2,5-tel."
+    ], "Ezt az eljárást hívják gradiens-ereszkedésnek. A fánk nyelvi modellje is így tanult, csak nem egy, hanem 12 359 súllyal egyszerre.");
+    widget(root,
+      sliderHtml("g7-lr", "Tanulási ráta", 0.1, 3, 0.1, 0.5, ["óvatos", "merész"]) +
+      '<div class="row"><button class="cta" id="g7-step" type="button">Egy lépés</button><button class="btn2" id="g7-ten" type="button">Tíz lépés</button><button class="btn2" id="g7-reset" type="button">Elölről</button></div>' +
+      '<canvas class="plot" id="g7-loss" role="img" aria-label="A hiba görbéje és a tanulás lépései"></canvas><div class="log" id="g7-log"></div>');
+    var w = 0.1, path = [0.1], n = 0;
+    function upd() {
+      $("g7-lr-o").textContent = hu(num("g7-lr"), 1);
+      drawLoss($("g7-loss"), w, path);
+      var off = w < 0 || w > 1.6;
+      $("g7-log").textContent = n + ". lépés · súly: " + hu(w, 3) + " · hiba: " + hu(lossAt(w), 4) + (off ? " · A golyó kiszaladt a képből: túl nagy a ráta." : Math.abs(w - WBEST) < 0.005 ? " · Megérkezett a völgy aljára." : "");
+    }
+    function step() { if (Math.abs(w) > 50) return; w -= num("g7-lr") * gradAt(w); n++; path.push(w); if (path.length > 30) path.shift(); }
+    $("g7-step").addEventListener("click", function () { step(); upd(); });
+    $("g7-ten").addEventListener("click", function () { for (var i = 0; i < 10; i++) step(); upd(); });
+    $("g7-reset").addEventListener("click", function () { w = 0.1; path = [0.1]; n = 0; upd(); });
+    $("g7-lr").addEventListener("input", upd); upd();
+    finish(root, ["tanulási lépés", "2 égő a negyedik ágon"], "<b>Holnap: az első betanított háló.</b> A tegnapi kapcsolós feladatot most a gép oldja meg, magától.");
+  };
+
+  /* ---------- 8. Az első betanított háló ---------- */
+  LESSONS[8] = function (root) {
+    textBlock(root, [
+      "Emlékszel a két kapcsolóra? Ott mi adtuk meg a súlyokat. Most egy kis háló kap négy rejtett neuront és véletlen súlyokat, és magától tanulja meg a feladatot.",
+      "Minden körben megnézi mind a négy esetet, kiszámolja a hibát, és minden súlyt egy kicsit arra mozdít, amerre a hiba csökken. Ez ugyanaz a lejtőn gurulás, csak 17 súllyal egyszerre.",
+      "Nyomd meg a gombot, és figyeld a hibagörbét."
+    ], "Ha néha beragad egy hibás megoldásba, kérj új kezdő súlyokat. Ez a nagy modelleknél is előfordul, ezért futtatják többször a tanítást.");
+    widget(root,
+      '<div class="row"><button class="cta" id="t8-go" type="button">Tanítás indítása</button><button class="btn2" id="t8-new" type="button">Új kezdő súlyok</button></div>' +
+      '<canvas class="plot" id="t8-cv" role="img" aria-label="A hiba csökkenése tanítás közben"></canvas>' +
+      '<div class="cases" id="t8-cases"></div><div class="log" id="t8-log"></div>');
+    var net, hist, ep, raf = 0;
+    var DATA = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]];
+    function rnd() { return (Math.random() * 2 - 1) * 1.2; }
+    function init() { net = { W1: [], b1: [], W2: [], b2: 0 }; for (var j = 0; j < 4; j++) { net.W1.push([rnd(), rnd()]); net.b1.push(rnd() * 0.5); net.W2.push(rnd()); } hist = []; ep = 0; }
+    function fwd(a, b) { var h = [], z = net.b2; for (var j = 0; j < 4; j++) { h[j] = Math.tanh(net.W1[j][0] * a + net.W1[j][1] * b + net.b1[j]); z += net.W2[j] * h[j]; } return { h: h, o: 1 / (1 + Math.exp(-z)) }; }
+    function epoch() {
+      var lr = 0.8, L = 0, gW1 = [[0, 0], [0, 0], [0, 0], [0, 0]], gb1 = [0, 0, 0, 0], gW2 = [0, 0, 0, 0], gb2 = 0;
+      DATA.forEach(function (d) {
+        var f = fwd(d[0], d[1]), o = Math.min(1 - 1e-7, Math.max(1e-7, f.o));
+        L -= d[2] * Math.log(o) + (1 - d[2]) * Math.log(1 - o);
+        var dz = f.o - d[2]; gb2 += dz;
+        for (var j = 0; j < 4; j++) { gW2[j] += dz * f.h[j]; var dh = dz * net.W2[j] * (1 - f.h[j] * f.h[j]); gW1[j][0] += dh * d[0]; gW1[j][1] += dh * d[1]; gb1[j] += dh; }
+      });
+      for (var j = 0; j < 4; j++) { net.W2[j] -= lr * gW2[j] / 4; net.W1[j][0] -= lr * gW1[j][0] / 4; net.W1[j][1] -= lr * gW1[j][1] / 4; net.b1[j] -= lr * gb1[j] / 4; }
+      net.b2 -= lr * gb2 / 4; ep++;
+      return L / 4;
+    }
+    function draw() {
+      var g = prep($("t8-cv"), 150), ax = axes(g, 0, 1500, 0, 0.8, ["0", "1500", "kör"], ["0", "0,8"]);
+      if (hist.length > 1) { g.c.strokeStyle = C.ember; g.c.lineWidth = 2; g.c.beginPath(); hist.forEach(function (p, i) { g.c[i ? "lineTo" : "moveTo"](ax.X(p[0]), ax.Y(Math.min(0.8, p[1]))); }); g.c.stroke(); }
+      var h = "", ok = 0;
+      DATA.forEach(function (d) {
+        var o = fwd(d[0], d[1]).o, good = (o > 0.5) === !!d[2]; ok += good;
+        h += '<div class="case ' + (good ? "good" : "bad") + '"><span>A ' + (d[0] ? "fent" : "le") + ', B ' + (d[1] ? "fent" : "le") + '</span><span class="mono">' + Math.round(o * 100) + '%</span><span>' + (d[2] ? "égnie kell" : "sötét kell") + (good ? " ✓" : " ✗") + '</span></div>';
+      });
+      $("t8-cases").innerHTML = h;
+      $("t8-log").textContent = ep + ". kör · hiba: " + (hist.length ? hu(hist[hist.length - 1][1], 3) : "–") + " · " + ok + " / 4 eset jó";
+    }
+    function run() {
+      cancelAnimationFrame(raf);
+      (function tick() {
+        for (var i = 0; i < 15 && ep < 1500; i++) { var L = epoch(); if (ep % 5 === 0) hist.push([ep, L]); }
+        draw(); if (ep < 1500) raf = requestAnimationFrame(tick);
+      })();
+    }
+    cleanups.push(function () { cancelAnimationFrame(raf); });
+    $("t8-go").addEventListener("click", function () { if (ep >= 1500) init(); run(); });
+    $("t8-new").addEventListener("click", function () { cancelAnimationFrame(raf); init(); draw(); });
+    init(); draw();
+    finish(root, ["magától tanuló háló", "4 égő az ötödik ágon", "kész a fa váza"], "<b>Holnap kezdődik a nyelv: tokenek.</b> A háló csak számokat ért. Hogyan lesz a szövegből szám?");
+  };
+
+  /* ---------- 9. Tokenek ---------- */
+  LESSONS[9] = function (root) {
+    textBlock(root, [
+      "Mostantól a fa a saját nyelvi modelljét építi, és minden kísérlet ezen a valódi modellen fut. Az első lépés: a szöveget számokká kell alakítani.",
+      "A szöveg darabokra, úgynevezett tokenekre esik szét, és minden darab kap egy sorszámot a szótárból. A fánk szótára " + LM.vocab.length + " elemű: szavak, írásjelek, és egy jel a névnek.",
+      "Írj be egy mondatot, és nézd meg, mit lát belőle a modell."
+    ], "A nagy modellek szavak helyett szódarabokkal dolgoznak (például „karácsony” + „t”), ezért náluk nincs ismeretlen szó. A fánk egészen kicsi, neki csak egész szavai vannak.");
+    widget(root,
+      '<label class="field" for="k9-in"><span>Mondat</span><input type="text" id="k9-in" maxlength="140" autocomplete="off" value="Kedves Anna! Kívánok neked boldog karácsonyt és sok bejglit."></label>' +
+      '<div class="toks" id="k9-toks"></div><div class="log" id="k9-log"></div>', true);
+    function upd() {
+      var raw = $("k9-in").value.match(/[A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű]+|[,.!:]/g) || [], h = "", unk = 0;
+      raw.forEach(function (w, i) {
+        var id = LM.index[w];
+        if (id == null) id = LM.index[w.toLowerCase()];
+        if (id == null) id = LM.index[w.charAt(0).toUpperCase() + w.slice(1)];
+        var name = id == null && /^[A-ZÁÉÍÓÖŐÚÜŰ]/.test(w) && i > 0 && /^(Kedves|Drága|Szia|Hahó)$/.test(raw[i - 1]);
+        if (name) h += '<span class="tok name"><b>' + esc(w) + '</b><i>[név] · ' + LM.index["<NÉV>"] + '</i></span>';
+        else if (id == null) { unk++; h += '<span class="tok unk"><b>' + esc(w) + '</b><i>ismeretlen</i></span>'; }
+        else h += '<span class="tok"><b>' + esc(w) + '</b><i>' + id + '</i></span>';
+      });
+      $("k9-toks").innerHTML = h || '<span class="note">Írj be valamit.</span>';
+      $("k9-log").textContent = raw.length + " token" + (unk ? ", ebből " + unk + " ismeretlen szó, ezt a fa nem tudja kezelni" : ", mindet ismeri a fa");
+    }
+    $("k9-in").addEventListener("input", upd); upd();
+    finish(root, ["" + LM.vocab.length + " elemű szótár", "díszek az alsó ágon"], "<b>Holnap: az embedding.</b> Egy sorszám még semmit sem mond a szóról. Hogyan lesz belőle jelentés?");
+  };
+
+  /* ---------- 10. Embedding ---------- */
+  LESSONS[10] = function (root) {
+    textBlock(root, [
+      "A sorszám önmagában üres: a 42-es szó nem hasonlít jobban a 43-ashoz, mint a 180-ashoz. Ezért minden szó kap egy " + LM.emb + " számból álló listát, egy helyet egy " + LM.emb + " dimenziós térben. Ez az embedding.",
+      "A tanítás során a hasonlóan használt szavak közel kerülnek egymáshoz. A térkép a fa valódi szótérképe, két dimenzióra lapítva: minden pont egy szó. A lapítás miatt a térképen nem mindig látszik, ki kinek a szomszédja, a lista viszont a teljes térből számol.",
+      "Válassz egy szót, és nézd meg a legközelebbi szomszédait. A fánk nem jelentés, hanem nyelvtani szerep szerint rendezett: a „-val/-vel” végű szavak egy csoportba kerültek, a tárgyesetűek egy másikba. Neki ennyi kellett ahhoz, hogy jó mondatot rakjon össze."
+    ], "A nagy modellek több ezer dimenzióban dolgoznak, és ott már a jelentés is megjelenik: a „király” és a „királynő” közel kerül egymáshoz.");
+    var PICK = ["nevetéssel", "egészséget", "karácsonyt", "csendes", "sikereket", "bejglivel", "zoknit", "teát", "barátokkal", "Ölellek"].filter(function (w) { return LM.index[w] != null; });
+    var bh = '<div class="row picks">'; PICK.forEach(function (w, i) { bh += '<button class="pick" type="button" data-w="' + w + '" aria-pressed="' + (i ? "false" : "true") + '">' + w + '</button>'; });
+    widget(root, bh + '</div><canvas class="plot" id="m10-cv" role="img" aria-label="A szavak helye a fa szótérképén"></canvas><div class="tf-bars" id="m10-nb"></div>', true);
+    var D = LM.emb, V = LM.vocab.length, E = LM.E;
+    function vec(i) { return Array.prototype.slice.call(E, i * D, i * D + D); }
+    var mean = new Array(D).fill(0); for (var i = 0; i < V; i++) for (var k = 0; k < D; k++) mean[k] += E[i * D + k] / V;
+    var cov = []; for (var a = 0; a < D; a++) { cov.push(new Array(D).fill(0)); }
+    for (i = 0; i < V; i++) for (a = 0; a < D; a++) for (var b = 0; b < D; b++) cov[a][b] += (E[i * D + a] - mean[a]) * (E[i * D + b] - mean[b]);
+    function pc(skip) {
+      var v = new Array(D).fill(0).map(function (_, j) { return Math.sin(j + 1 + (skip ? 3 : 0)); });
+      for (var it = 0; it < 80; it++) {
+        var nv = cov.map(function (row) { return row.reduce(function (s, c, j) { return s + c * v[j]; }, 0); });
+        if (skip) { var d = nv.reduce(function (s, x, j) { return s + x * skip[j]; }, 0); nv = nv.map(function (x, j) { return x - d * skip[j]; }); }
+        var n = Math.sqrt(nv.reduce(function (s, x) { return s + x * x; }, 0)); v = nv.map(function (x) { return x / n; });
+      }
+      return v;
+    }
+    var p1 = pc(null), p2 = pc(p1);
+    function proj2(w) { var x = vec(LM.index[w]), s = 0, t = 0; for (var k = 0; k < D; k++) { s += (x[k] - mean[k]) * p1[k]; t += (x[k] - mean[k]) * p2[k]; } return [s, t]; }
+    function cos(a, b) { var s = 0, na = 0, nb = 0; for (var k = 0; k < D; k++) { s += a[k] * b[k]; na += a[k] * a[k]; nb += b[k] * b[k]; } return s / Math.sqrt(na * nb); }
+    var pts = LM.vocab.filter(function (w) { return !isPunct(w) && w.charAt(0) !== "<"; }).map(function (w) { return [w, proj2(w)]; });
+    var xs = pts.map(function (p) { return p[1][0]; }), ys = pts.map(function (p) { return p[1][1]; });
+    /* sorrend szerinti skála: a sűrű közép szétterül, a szomszédság nagyjából megmarad */
+    function ranks(a) { var o = a.map(function (v, i) { return [v, i]; }).sort(function (u, v) { return u[0] - v[0]; }), r = []; o.forEach(function (p, k) { r[p[1]] = k / (a.length - 1); }); return r; }
+    var rx = ranks(xs), ry = ranks(ys); pts.forEach(function (p, i) { p[1] = [rx[i], ry[i]]; });
+    var x0 = 0, x1 = 1, y0 = 0, y1 = 1;
+    function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    var sel = PICK[0], near = [];
+    function upd() {
+      var sv = vec(LM.index[sel]);
+      near = LM.vocab.map(function (w, j) { return [w, cos(sv, vec(j))]; }).filter(function (p) { return p[0] !== sel && !isPunct(p[0]) && p[0].charAt(0) !== "<"; })
+        .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+      var nearSet = {}; near.forEach(function (p) { nearSet[p[0]] = 1; });
+      var g = prep($("m10-cv"), 260), c = g.c, pad = 46;
+      var X = function (x) { return pad + (cl(x, x0, x1) - x0) / (x1 - x0 || 1) * (g.w - 2 * pad); }, Y = function (y) { return 30 + (y1 - cl(y, y0, y1)) / (y1 - y0 || 1) * (g.h - 46); };
+      c.textAlign = "center"; c.textBaseline = "bottom";
+      pts.forEach(function (p) { if (p[0] !== sel && !nearSet[p[0]]) dot(g, X(p[1][0]), Y(p[1][1]), 2.5, "rgba(178,177,171,.45)"); });
+      var placed = [];
+      pts.filter(function (p) { return p[0] === sel || nearSet[p[0]]; }).sort(function (a) { return a[0] === sel ? -1 : 1; }).forEach(function (p) {
+        var on = p[0] === sel, x = X(p[1][0]), y = Y(p[1][1]), ly = y - 7;
+        dot(g, x, y, on ? 6 : 4, on ? C.ember : C.sky);
+        while (placed.some(function (q) { return Math.abs(q[0] - x) < 70 && Math.abs(q[1] - ly) < 13; })) ly -= 13;
+        placed.push([x, ly]); c.fillStyle = on ? C.ember : C.frost; c.fillText(p[0], Math.max(40, Math.min(g.w - 40, x)), ly);
+      });
+      $("m10-nb").innerHTML = '<p class="note">A „' + esc(sel) + '” legközelebbi szomszédai a teljes ' + D + ' dimenziós térben:</p>' + near.map(function (p) {
+        return '<div class="tf-bar"><span>' + esc(p[0]) + '</span><span class="track2"><i style="width:' + Math.max(0, p[1] * 100).toFixed(0) + '%"></i></span><span class="mono">' + hu(p[1], 2) + '</span></div>';
+      }).join("");
+      Array.prototype.forEach.call(document.querySelectorAll(".pick"), function (b) { b.setAttribute("aria-pressed", b.dataset.w === sel ? "true" : "false"); });
+    }
+    root.querySelector(".picks").addEventListener("click", function (ev) { var b = ev.target.closest(".pick"); if (b) { sel = b.dataset.w; upd(); } });
+    upd();
+    finish(root, [LM.emb + " dimenziós szótérkép", "díszek a középső ágakon"], "<b>Holnap: a kontextus.</b> Egy szó jelentése a szomszédain múlik. Mennyit lát a fa a mondatból?");
+  };
+
+  /* ---------- 11. A kontextus ---------- */
+  LESSONS[11] = function (root) {
+    var SENT = "Kedves <NÉV> ! Teljen az ünnep hosszú sétákkal , jó filmekkel és régi barátokkal . Ölellek !".split(" ");
+    textBlock(root, [
+      "A modell szóról szóra ír: mindig csak a következő szót találja ki. Ehhez megnézi, mi volt előtte. Amennyit visszafelé lát, az a kontextusa.",
+      "A fánk kontextusa négy szó, és tudja azt is, hányadik mondatnál tart. A mai nagy modellek több százezer tokent látnak egyszerre: egy egész könyvet.",
+      "Húzd a csúszkát. A kiemelt négy szó az, amit a fa lát, alatta pedig a valódi tippjei a következő szóra."
+    ], "Négy szó kevés: a fa ezért nem tudja, mit írt két mondattal korábban. A 20. napon az ágens kap majd memóriát, hogy ezt pótolja.");
+    widget(root, sliderHtml("c11-p", "Hol tart a fa?", 1, SENT.length, 1, 7) + '<div class="toks" id="c11-toks"></div><div class="tf-bars" id="c11-g"></div>', true);
+    function upd() {
+      var p = Math.round(num("c11-p")), h = "";
+      $("c11-p-o").textContent = p + ". szó";
+      SENT.forEach(function (w, i) {
+        var cls = i === p - 1 ? "tok next" : (i >= p - 5 && i < p - 1) ? "tok seen" : i < p - 1 ? "tok old" : "tok future";
+        h += '<span class="' + cls + '"><b>' + esc(showTok(w === "<NÉV>" ? "Anna" : w)) + '</b><i>' + (i === p - 1 ? "jósolja" : (i >= p - 5 && i < p - 1) ? "látja" : "") + '</i></span>';
+      });
+      $("c11-toks").innerHTML = h;
+      var prev = SENT.slice(0, p - 1).map(function (w) { return LM.index[w]; }), st = LM.step(ctxIds(prev), Math.min(sentCount(SENT.slice(0, p - 1)), 3));
+      $("c11-g").innerHTML = '<p class="note">A fa tippjei erre a helyre:</p>' + topK(st.logp, 3).map(function (id) {
+        var pr = Math.exp(st.logp[id]), hit = LM.vocab[id] === SENT[p - 1];
+        return '<div class="tf-bar' + (hit ? " hit" : "") + '"><span>' + esc(showTok(LM.vocab[id])) + (hit ? " ✓" : "") + '</span><span class="track2"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></span><span class="mono">' + pct(pr) + '</span></div>';
+      }).join("");
+    }
+    $("c11-p").addEventListener("input", upd); upd();
+    finish(root, ["négy szavas kontextus", "girland az alsó félen"], "<b>Holnap: a figyelem.</b> A nagy modellek nem egyformán néznek minden szóra. Hogyan döntik el, mi fontos?");
+  };
+
+  /* ---------- 12. A figyelem ---------- */
+  LESSONS[12] = function (root) {
+    var S = ["Anna", "becsomagolta", "a", "sálat", ",", "aztán", "a", "fa", "alá", "tette", "."];
+    var Q = {
+      "tette": { label: "„tette”: ki tette és mit?", sc: [2.6, 1.0, 0, 2.2, 0, 0.6, 0, 1.2, 1.4, 0, 0] },
+      "alá": { label: "„alá”: minek az alá?", sc: [0.2, 0, 0, 0.4, 0, 0, 0.6, 3.0, 0, 0.5, 0] },
+      "sálat": { label: "„sálat”: mi történt vele?", sc: [0.8, 2.6, 0.4, 0, 0, 0, 0, 0.4, 0.8, 2.0, 0] }
+    };
+    textBlock(root, [
+      "A nagy modellek titka a figyelem. Minden szó megkérdezi a mondat többi szavát: közületek ki fontos nekem? A válaszok súlyokká alakulnak, és a szó jelentése ezekkel a súlyokkal keveredik.",
+      "Így tudja a modell, hogy a „tette” szónál Annára és a sálra kell gondolni, az „alá” szónál pedig a fára, akkor is, ha messze vannak egymástól.",
+      "Válassz egy szót, és nézd, hova figyel."
+    ], "Egyszerűsítés: a fánk ennyire kicsi modellként nem használ figyelmet, nála a négy szavas ablak helyettesíti. Az itt látható súlyok kézzel beállított szemléltető értékek. Egy igazi modell ezeket is maga tanulja meg.");
+    var bh = '<div class="row picks">'; Object.keys(Q).forEach(function (k, i) { bh += '<button class="pick" type="button" data-q="' + k + '" aria-pressed="' + (i ? "false" : "true") + '">' + Q[k].label + '</button>'; });
+    widget(root, bh + '</div><div class="attn" id="f12"></div>', true);
+    var q = "tette";
+    function upd() {
+      var sc = Q[q].sc, mx = Math.max.apply(null, sc), ex = sc.map(function (s) { return Math.exp(s - mx); }), tot = ex.reduce(function (a, b) { return a + b; }, 0);
+      $("f12").innerHTML = S.map(function (w, i) {
+        var a = ex[i] / tot, me = w === q && (q !== "a");
+        return '<span class="aw' + (me ? " me" : "") + '" style="--a:' + (me ? 0 : a).toFixed(3) + '"><b>' + esc(w) + '</b><i>' + (me ? "kérdez" : pct(a)) + '</i></span>';
+      }).join("");
+      Array.prototype.forEach.call(root.querySelectorAll(".pick"), function (b) { b.setAttribute("aria-pressed", b.dataset.q === q ? "true" : "false"); });
+    }
+    root.querySelector(".picks").addEventListener("click", function (ev) { var b = ev.target.closest(".pick"); if (b) { q = b.dataset.q; upd(); } });
+    upd();
+    finish(root, ["figyelem-ívek a koronában"], "<b>Holnap: a következő szó.</b> Ma te leszel a modell keze: a fa javasol, te választasz.");
+  };
+
+  /* ---------- 13. A következő szó ---------- */
+  LESSONS[13] = function (root) {
+    textBlock(root, [
+      "Itt van az egész modell egyben: négy szó és a hangnem be, " + LM.hid + " rejtett neuron, és a végén egy valószínűség minden szóra a szótárból.",
+      "Most te választasz helyette. A fa mutatja a hat legvalószínűbb következő szót, te rákattintasz az egyikre, és ő újra számol. Így épül fel egy üdvözlet, szóról szóra.",
+      "Próbáld ki azt is, mi történik, ha szándékosan a legkevésbé valószínűt választod."
+    ], "A nagy nyelvi modellek is pontosan így működnek: egy szót választanak, hozzáfűzik, és kezdik elölről. Csak a választékuk nagyobb, és jóval többet látnak visszafelé.");
+    widget(root, toneHtml("n13") + '<div class="card small" id="n13-txt"></div><div class="choices" id="n13-c"></div>' +
+      '<div class="row"><button class="btn2" id="n13-back" type="button">Egy szót vissza</button><button class="btn2" id="n13-reset" type="button">Elölről</button></div>', true);
+    var ids = [], done = false;
+    function upd() {
+      var toks = ids.map(function (i) { return LM.vocab[i]; });
+      $("n13-txt").textContent = toks.length ? detok(toks, "[név]") + (done ? "" : " …") : "Válaszd ki az első szót.";
+      if (done) { $("n13-c").innerHTML = '<p class="verdict">Kész az üdvözlet: ' + toks.length + ' token.</p>'; return; }
+      var st = LM.step(ctxIds(ids), getTone("n13") * 4 + Math.min(sentCount(toks), 3));
+      $("n13-c").innerHTML = topK(st.logp, 6).map(function (id) {
+        var p = Math.exp(st.logp[id]);
+        return '<button class="choice" type="button" data-id="' + id + '"><span>' + esc(showTok(LM.vocab[id])) + '</span><span class="track2"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span><span class="mono">' + pct(p) + '</span></button>';
+      }).join("");
+    }
+    $("n13-c").addEventListener("click", function (ev) {
+      var b = ev.target.closest(".choice"); if (!b) return;
+      var id = parseInt(b.dataset.id, 10); if (id === 1) done = true; else ids.push(id);
+      if (ids.length > 60) done = true; upd();
+    });
+    $("n13-back").addEventListener("click", function () { if (done) done = false; else ids.pop(); upd(); });
+    $("n13-reset").addEventListener("click", function () { ids = []; done = false; upd(); });
+    onTone("n13", function () { ids = []; done = false; upd(); });
+    upd();
+    finish(root, ["kimeneti réteg", "2 égő a csúcs alatt"], "<b>Holnap: a hőmérséklet.</b> Ki választ, ha nem te? És mennyire legyen bátor?");
+  };
+
+  /* ---------- 14. A hőmérséklet ---------- */
+  LESSONS[14] = function (root) {
+    var CTXW = ["<NÉV>", "!", "Kívánok", "neked"];
+    textBlock(root, [
+      "Amikor a fa egyedül ír, sorsot húz a valószínűségek alapján. A hőmérséklet szabja meg, mennyire legyen bátor a húzás.",
+      "Alacsony hőmérsékleten szinte mindig a legvalószínűbb szót választja: biztonságos, de unalmas, és mindig ugyanazt írja. Magas hőmérsékleten a ritka szavak is esélyt kapnak: változatos, de egy ponton szétesik.",
+      "Itt a fa azt tippeli, mi jön a „Kedves Anna! Kívánok neked…” után. Húzd a csúszkát, és nézd, hogyan lapulnak ki az esélyek."
+    ], "A fa a 24. napon 0,8-as hőmérsékleten ír. Ez próbálgatással beállított érték: ennél lejjebb túl egyformán ír, feljebb gyakrabban hibázik.");
+    widget(root, sliderHtml("h14-t", "Hőmérséklet", 0.1, 2.5, 0.05, 0.8, ["óvatos", "vad"]) + '<div class="tf-bars" id="h14-b"></div>' +
+      '<button class="cta" id="h14-go" type="button">Írjon egy teljes üdvözletet így</button><div class="card small" id="h14-txt"></div>', true);
+    var st = LM.step(ctxIds(CTXW.map(function (w) { return LM.index[w]; })), 1);
+    function upd() {
+      var T = num("h14-t"), lp = st.logp, mx = -1e9, q = [], tot = 0, i;
+      $("h14-t-o").textContent = hu(T, 2);
+      for (i = 0; i < lp.length; i++) if (lp[i] > mx) mx = lp[i];
+      for (i = 0; i < lp.length; i++) { q[i] = Math.exp((lp[i] - mx) / T); tot += q[i]; }
+      var top = topK(lp, 8), rest = 1;
+      $("h14-b").innerHTML = top.map(function (id) { var p = q[id] / tot; rest -= p; return '<div class="tf-bar"><span>' + esc(showTok(LM.vocab[id])) + '</span><span class="track2"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span><span class="mono">' + pct(p) + '</span></div>'; }).join("") +
+        '<div class="tf-bar dim"><span>a többi ' + (LM.vocab.length - 8) + ' szó</span><span class="track2"><i style="width:' + Math.max(0, rest * 100).toFixed(1) + '%"></i></span><span class="mono">' + pct(Math.max(0, rest)) + '</span></div>';
+    }
+    $("h14-t").addEventListener("input", upd);
+    $("h14-go").addEventListener("click", function () { var d = LM.generate(0, num("h14-t"), Math.random); $("h14-txt").textContent = detok(d.tokens, "Anna") + (d.ended ? "" : " … (nem fejezte be)"); });
+    upd();
+    finish(root, ["hőmérséklet-szabályzó", "színes díszek a felső ágakon"], "<b>Holnap: tanítás üdvözleteken.</b> Honnan tudja a fa, hogy a „Kívánok neked” után mi jön?");
+  };
+
+  /* ---------- 15. Tanítás üdvözleteken ---------- */
+  LESSONS[15] = function (root) {
+    textBlock(root, [
+      "A fa 12 000 üdvözletet olvasott el. Ezek kézzel írt mondatmintákból, véletlen keveréssel készültek, három hangnemben. Minden üdvözletből annyi feladvány lett, ahány szava van: mi jön ezután? Összesen mintegy 330 ezer.",
+      "A tanítás 30 körön át ment, ugyanazzal a lejtőn gurulással, amit a 7. napon láttál. Ha a háló vakon tippel a " + LM.vocab.length + " elem közül, a hibája 5,3 körül van. A tanítás végére ez 0,45-re csökkent: legtöbbször jó helyre teszi a tétet.",
+      "Nyomd meg a gombot: ugyanaz a háló ír, egyszer véletlen kezdő súlyokkal, egyszer a betanítottakkal."
+    ], "A nagy modellek ugyanígy tanulnak, csak a fél internetet olvassák el, és hónapokig tart.");
+    widget(root, '<button class="cta" id="u15-go" type="button">Írjon mindkettő</button>' +
+      '<p class="note">Tanítás előtt</p><div class="card small dim" id="u15-a"></div><p class="note">Tanítás után</p><div class="card small" id="u15-b"></div>', true);
+    function go() {
+      var raw = makeLM(MODEL, Math.random).generate(0, 1, Math.random);
+      $("u15-a").textContent = detok(raw.tokens.slice(0, 22), "Anna") + " …";
+      $("u15-b").textContent = detok(goodDraft(Math.floor(Math.random() * 3)).tokens, "Anna");
+    }
+    $("u15-go").addEventListener("click", go); go();
+    finish(root, ["betanított súlyok", "a teljes girland"], "<b>Holnap: az első mondat.</b> Holnap a fa először ír egyedül, segítség nélkül.");
+  };
+
+  /* ---------- 16. Az első mondat ---------- */
+  LESSONS[16] = function (root) {
+    textBlock(root, [
+      "Ma kigyullad a csúcs-neuron, és a fa először ír teljesen egyedül, a 24. napi hőmérsékleten. Semmi utólagos javítás, semmi szűrés: ez a nyers modell.",
+      "Kérj tőle néhány üdvözletet. A legtöbb rendben lesz, de figyeld a hibákat: néha ismétel egy szót, néha túl rövid, ritkán be sem fejezi.",
+      "Ezek a hibák nem véletlenek. A fa csak négy szót lát visszafelé, ezért nem emlékszik, mit írt egy mondattal korábban."
+    ], "Holnaptól a fa ágenssé válik, és megtanulja észrevenni és kijavítani a saját hibáit.");
+    widget(root, toneHtml("r16") + '<button class="cta" id="r16-go" type="button">Írjon egyet</button><div class="card" id="r16-txt"></div><div class="log" id="r16-log"></div>', true);
+    function go() {
+      var d = LM.generate(getTone("r16"), 0.8, Math.random), why = checkDraft(d);
+      $("r16-txt").textContent = detok(d.tokens, "Anna") + (d.ended ? "" : " …");
+      $("r16-log").textContent = wordCount(d.tokens) + " szó, " + sentCount(d.tokens) + " mondat" + (why ? " · Hiba: " + why : " · Ez sikerült");
+    }
+    $("r16-go").addEventListener("click", go); onTone("r16", go); go();
+    finish(root, ["csúcs-neuron"], "<b>Holnap kezdődik az ágens: a cél.</b> A modell válaszol. Az ágens el akar érni valamit.");
+  };
+
+  /* ---------- 17. A cél ---------- */
+  var GOAL_LEN = [[2, "Tömör: két tartalmi mondat"], [3, "Bővebb: három tartalmi mondat"]];
+  function goalCheck(d, nContent) {
+    var s = sentCount(d.tokens), why = checkDraft(d);
+    return [
+      ["Befejezett", d.ended],
+      [nContent + " tartalmi mondat a megszólítás és az elköszönés között", s - 2 === nContent],
+      ["Nem ismétli önmagát", why !== "ismétli önmagát"]
+    ];
+  }
+  LESSONS[17] = function (root) {
+    textBlock(root, [
+      "Egy nyelvi modell kérdésre válaszol, és ennyi. Egy ágens célt kap, és addig dolgozik, amíg el nem éri. A különbség első lépése: a célt úgy kell megfogalmazni, hogy ellenőrizni lehessen.",
+      "„Írj szép üdvözletet” nem ellenőrizhető. „Vicces üdvözlet, három tartalmi mondat, ismétlés nélkül”: ez már igen. Minden pontjáról el lehet dönteni, teljesült-e.",
+      "Állítsd össze a célt, aztán adj a fának egy próbálkozást."
+    ], "Ma egy szikra kezd körözni a fa körül: ez az ágens.");
+    widget(root, toneHtml("g17", "Kinek szól?") +
+      '<fieldset class="tones"><legend>Hossz</legend><div><label><input type="radio" name="g17l" id="g17l-0" checked><span>Tömör</span></label><label><input type="radio" name="g17l" id="g17l-1"><span>Bővebb</span></label></div></fieldset>' +
+      '<div class="goal" id="g17-goal"></div><button class="cta" id="g17-go" type="button">Egy próbálkozás</button><div class="card small" id="g17-txt"></div><div class="cases" id="g17-res"></div>', true);
+    function n() { return $("g17l-1").checked ? 3 : 2; }
+    function goal() { $("g17-goal").innerHTML = "<b>Cél:</b> " + TONE_LABELS[getTone("g17")].toLowerCase() + " hangú üdvözlet, " + (n() === 3 ? "három" : "két") + " tartalmi mondat, befejezve, ismétlés nélkül."; $("g17-txt").textContent = ""; $("g17-res").innerHTML = ""; }
+    $("g17-go").addEventListener("click", function () {
+      var d = LM.generate(getTone("g17"), 0.8, Math.random), ok = 0;
+      $("g17-txt").textContent = detok(d.tokens, "Anna");
+      $("g17-res").innerHTML = goalCheck(d, n()).map(function (c) { ok += c[1]; return '<div class="case ' + (c[1] ? "good" : "bad") + '"><span>' + c[0] + '</span><span></span><span>' + (c[1] ? "teljesült ✓" : "nem ✗") + '</span></div>'; }).join("") +
+        '<p class="verdict">' + (ok === 3 ? "Elsőre sikerült." : "Ez most nem jött össze. Holnap a fa megtanulja, mit kell ilyenkor tenni.") + '</p>';
+    });
+    onTone("g17", goal); $("g17l-0").addEventListener("change", goal); $("g17l-1").addEventListener("change", goal); goal();
+    finish(root, ["az ágens szikrája"], "<b>Holnap: a ciklus.</b> Mit csinál az ágens, ha nem sikerült elsőre?");
+  };
+
+  /* ---------- 18. A ciklus ---------- */
+  LESSONS[18] = function (root) {
+    textBlock(root, [
+      "Az ágens lelke egy egyszerű kör: cselekszik, megnézi az eredményt, összeveti a céllal, és ha nem jó, újrakezdi. Ezt addig ismétli, amíg el nem éri a célt, vagy el nem fogynak a próbálkozásai.",
+      "A cél ma: tömör üdvözlet, két tartalmi mondat, legfeljebb 18 szó, ismétlés nélkül. Ez a fának nehéz, mert szeret hosszan írni. Elsőre legtöbbször nem sikerül, a körrel viszont majdnem mindig.",
+      "Léptesd körönként, vagy futtasd végig."
+    ], "A szikra mostantól csóvát húz maga után a fán.");
+    widget(root, toneHtml("c18") + '<div class="row"><button class="cta" id="c18-one" type="button">Egy kör</button><button class="btn2" id="c18-all" type="button">Futtasd végig</button><button class="btn2" id="c18-reset" type="button">Elölről</button></div>' +
+      '<ol class="tf-steps" id="c18-log"></ol><div class="card small" id="c18-txt"></div>', true);
+    var round = 0, done = false;
+    function reset() { round = 0; done = false; $("c18-log").innerHTML = ""; $("c18-txt").textContent = ""; }
+    function one() {
+      if (done) return; if (round >= 12) { done = true; $("c18-log").insertAdjacentHTML("beforeend", "<li><b>Leállok:</b> 12 kör után sem sikerült. Egy jó ágensnek tudnia kell feladni.</li>"); return; }
+      round++;
+      var d = LM.generate(getTone("c18"), 0.8, Math.random), checks = goalCheck(d, 2).concat([["Legfeljebb 18 szó", wordCount(d.tokens) <= 18]]), bad = checks.filter(function (c) { return !c[1]; });
+      var li = "<li><b>" + round + ". kör.</b> Írok egy vázlatot. Megnézem: " + sentCount(d.tokens) + " mondat, " + wordCount(d.tokens) + " szó. ";
+      if (!bad.length) { done = true; li += "Megfelel a célnak, kész vagyok.</li>"; $("c18-txt").textContent = detok(d.tokens, "Anna"); }
+      else li += "Nem jó (" + bad.map(function (c) { return c[0].toLowerCase(); }).join("; ") + "). Újrapróbálom.</li>";
+      $("c18-log").insertAdjacentHTML("beforeend", li);
+    }
+    $("c18-one").addEventListener("click", one);
+    $("c18-all").addEventListener("click", function () { for (var i = 0; i < 12 && !done; i++) one(); });
+    $("c18-reset").addEventListener("click", reset); onTone("c18", reset);
+    $("c18-all").click();
+    finish(root, ["ágenskör", "a szikra csóvája"], "<b>Holnap: az eszközök.</b> A fa nem tud jól számolni, és nem tudja, hányadika van. De tud valakit megkérdezni.");
+  };
+
+  /* ---------- 19. Az eszközök ---------- */
+  LESSONS[19] = function (root) {
+    textBlock(root, [
+      "A nyelvi modellek meglepően rosszak egyszerű dolgokban: nem tudnak megbízhatóan szavakat számolni, és fogalmuk sincs, milyen nap van ma. Az ágens ezért eszközöket kap: kis programokat, amelyeket meg tud hívni.",
+      "Az ágens nem maga számol, hanem leírja, melyik eszközt kéri és mire, a program pedig visszaadja a pontos választ. A nagy AI-asszisztensek is így keresnek a weben vagy futtatnak kódot.",
+      "Itt egy vázlat. Hívd meg rá az eszközöket."
+    ], "Ma három ajándék kerül a fa alá: ezek jelképezik az ágens eszköztárát.");
+    widget(root,
+      '<label class="field" for="e19-name"><span>Név a megszólításba</span><input type="text" id="e19-name" maxlength="24" autocomplete="off" value="Anna"></label>' +
+      '<div class="card small" id="e19-txt"></div>' +
+      '<div class="row tools"><button class="btn2" type="button" data-t="szamol">szavakat_szamol()</button><button class="btn2" type="button" data-t="ismetles">ismetlest_keres()</button><button class="btn2" type="button" data-t="nap">hany_nap_van_meg()</button><button class="btn2" type="button" data-t="nev">nevet_beir()</button></div>' +
+      '<div class="calls" id="e19-log"></div><button class="link" id="e19-new" type="button">Új vázlat</button>', true);
+    var d;
+    function fresh() { d = LM.generate(Math.floor(Math.random() * 3), 0.8, Math.random); $("e19-txt").textContent = detok(d.tokens, "<NÉV>"); $("e19-log").innerHTML = ""; }
+    function call(t) {
+      var res, sig;
+      if (t === "szamol") { sig = "szavakat_szamol(vázlat)"; res = wordCount(d.tokens) + " szó, " + sentCount(d.tokens) + " mondat"; }
+      if (t === "ismetles") {
+        sig = "ismetlest_keres(vázlat)"; var seen = {}, rep = [];
+        d.tokens.forEach(function (w) { var l = w.toLowerCase(); if (l.length >= 5 && l !== "<név>") { if (seen[l] && rep.indexOf(l) < 0) rep.push(l); seen[l] = 1; } });
+        res = rep.length ? "ismétlődik: " + rep.join(", ") : "nincs ismétlés";
+      }
+      if (t === "nap") {
+        sig = "hany_nap_van_meg(\"december 24.\")"; var now = new Date(), tgt = new Date(now.getFullYear(), 11, 24), dd = Math.ceil((tgt - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+        res = dd > 0 ? dd + " nap" : dd === 0 ? "ma van" : "idén már elmúlt";
+      }
+      if (t === "nev") { var nm = $("e19-name").value.trim() || "Olvasó"; sig = "nevet_beir(vázlat, \"" + nm + "\")"; res = "kész"; $("e19-txt").textContent = detok(d.tokens, nm); }
+      $("e19-log").insertAdjacentHTML("beforeend", '<div class="call"><span class="mono">→ ' + esc(sig) + '</span><span class="mono">← ' + esc(res) + '</span></div>');
+    }
+    root.querySelector(".tools").addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (b) call(b.dataset.t); });
+    $("e19-new").addEventListener("click", fresh); fresh();
+    finish(root, ["eszköztár", "3 ajándék a fa alatt"], "<b>Holnap: a memória.</b> A fa négy szót lát. Hogyan emlékezhet arra, mit írt tegnap?");
+  };
+
+  /* ---------- 20. A memória ---------- */
+  LESSONS[20] = function (root) {
+    textBlock(root, [
+      "A modell minden íráskor tiszta lappal indul, és nem tudja, mit írt korábban. Ha nyolc embernek kérsz tőle üdvözletet, könnyen kétszer is ugyanazzal a mondattal kezd.",
+      "Az ágens ezért kap egy jegyzetfüzetet: minden elküldött üdvözlet első mondatát felírja, és ha egy új vázlat ugyanazzal kezdene, eldobja és újat kér. A modell maga nem változik, csak az ágens emlékezik helyette.",
+      "Itt a fa óvatos, alacsony hőmérsékleten ír, így gyakrabban ismétli magát. Kérj nyolc üdvözletet memória nélkül, aztán memóriával."
+    ], "A nagy AI-asszisztensek memóriája is többnyire ilyen: egy külön jegyzet, amit visszaolvasnak, nem a modell súlyaiban tárolt emlék.");
+    widget(root, '<div class="row"><button class="btn2" id="m20-off" type="button">8 üdvözlet memória nélkül</button><button class="cta" id="m20-on" type="button">8 üdvözlet memóriával</button></div><ol class="tf-steps" id="m20-list"></ol><div class="verdict" id="m20-v"></div>', true);
+    function firstLine(d) { var s = sentences(d.tokens); return s.length > 1 ? s[1].join(" ") : ""; }
+    function run(mem) {
+      var seen = {}, list = [], dup = 0, rejected = 0;
+      for (var i = 0; i < 8; i++) {
+        var d, key;
+        for (var tries = 0; tries < 25; tries++) {
+          d = goodDraft(1, 0.4); key = firstLine(d);
+          if (!mem || !seen[key]) break; rejected++;
+        }
+        var isDup = !!seen[key]; dup += isDup; seen[key] = 1;
+        list.push('<li class="' + (isDup ? "dup" : "") + '">' + esc(detok(sentences(d.tokens)[1] || [], "Anna")) + (isDup ? " <b>(ismétlés)</b>" : "") + '</li>');
+      }
+      $("m20-list").innerHTML = list.join("");
+      $("m20-v").textContent = mem ? "Memóriával: " + rejected + " vázlatot dobott el, mert már használt kezdéssel jött. Ismétlés: " + dup + "." : "Memória nélkül: " + dup + " üdvözlet kezdett már használt mondattal.";
+    }
+    $("m20-off").addEventListener("click", function () { run(false); });
+    $("m20-on").addEventListener("click", function () { run(true); });
+    run(false);
+    finish(root, ["jegyzetfüzet", "2 ajándék a fa alatt"], "<b>Holnap: a tervezés.</b> Mi lenne, ha az ágens előre eldöntené, miből álljon az üdvözlet?");
+  };
+
+  /* ---------- 21. A tervezés ---------- */
+  LESSONS[21] = function (root) {
+    var TYPES = [["kívánság", "Kívánság („Kívánok neked…”)"], ["hangulat", "Hangulat („Legyen…”)"], ["program", "Program („Teljen…”)"], ["új év", "Új év"], ["a fa szól", "A fa mond magáról valamit"]];
+    textBlock(root, [
+      "Eddig az ágens vaktában próbálkozott. Egy jobb ágens előbb tervet készít: kitalálja, milyen részekből álljon a végeredmény, és csak azt fogadja el, ami a tervhez illik.",
+      "Az üdvözletek a fa tanítóanyagában ötféle mondatból épülnek fel. Válassz ki kettőt vagy hármat: ez a terv. Az ágens addig íratja a fát, amíg a terv szerinti üdvözlet nem születik.",
+      "Figyeld, hány vázlat kell egy-egy tervhez. Ami ritka kombináció, ahhoz több."
+    ], "A nagy ágensek a terveiket szövegben írják le, és lépésről lépésre végrehajtják. Az elv ugyanez: előbb a váz, aztán a munka.");
+    var h = '<fieldset class="checks"><legend>A terv: válassz 2 vagy 3 részt</legend>';
+    TYPES.forEach(function (t, i) { h += '<label><input type="checkbox" id="p21c-' + i + '"' + (i === 0 || i === 1 ? " checked" : "") + '><span>' + t[1] + '</span></label>'; });
+    widget(root, toneHtml("p21") + h + '</fieldset><button class="cta" id="p21-go" type="button">Írjon a terv szerint</button><div class="card small" id="p21-txt"></div><div class="log" id="p21-log"></div>', true);
+    $("p21-go").addEventListener("click", function () {
+      var want = TYPES.filter(function (t, i) { return $("p21c-" + i).checked; }).map(function (t) { return t[0]; }).sort();
+      if (want.length < 2 || want.length > 3) { $("p21-log").textContent = "Kettőt vagy hármat válassz: a fa egy üdvözletbe ennyit szokott írni."; $("p21-txt").textContent = ""; return; }
+      var tone = getTone("p21"), n;
+      for (n = 1; n <= 300; n++) {
+        var d = LM.generate(tone, 0.8, Math.random); if (checkDraft(d)) continue;
+        var s = sentences(d.tokens), got = s.slice(1, -1).map(sentType).sort();
+        if (got.join("|") === want.join("|")) {
+          $("p21-txt").innerHTML = s.map(function (x, i) { var tx = esc(detok(x, "Anna")); return i === 0 || i === s.length - 1 ? tx : '<mark title="' + sentType(x) + '">' + tx + '</mark>'; }).join(" ");
+          $("p21-log").textContent = "A " + n + ". vázlat felelt meg a tervnek. A kiemelt mondatok a terv részei.";
+          return;
+        }
+      }
+      $("p21-txt").textContent = ""; $("p21-log").textContent = "300 vázlat után sem jött össze. Ebben a hangnemben a fa ilyen kombinációt alig ír: válassz mást.";
+    });
+    $("p21-go").click();
+    finish(root, ["tervező", "a terv kék fonala"], "<b>Holnap: az önellenőrzés.</b> Honnan tudja az ágens, hogy egy vázlat jó?");
+  };
+
+  /* ---------- 22. Az önellenőrzés ---------- */
+  LESSONS[22] = function (root) {
+    var CH = [["nem fejezte be", "Befejezte"], ["túl rövid", "Legalább négy mondat"], ["túl hosszú", "Legfeljebb 44 token"], ["ismétli önmagát", "Nem ismétel hosszabb szót"]];
+    textBlock(root, [
+      "A 24. napon az ágens nem bíz semmit a szerencsére: minden vázlatot négy szabállyal ellenőriz, és csak azt engedi tovább, ami mindegyiken átmegy.",
+      "Ezek a szabályok egyszerűek, de pont a 16. napon látott hibákat fogják meg. Kapcsold ki-be őket, és engedj át rajtuk ötven vázlatot.",
+      "Nézd meg a kiesett vázlatokat is. Ezeket soha nem látná senki."
+    ], "Ugyanez a minta a nagy rendszerekben: a modell vázlatot ír, egy ellenőrző lépés (szabály, teszt vagy egy másik modell) dönt, mi mehet tovább.");
+    var h = '<fieldset class="checks"><legend>Ellenőrzések</legend>';
+    CH.forEach(function (c, i) { h += '<label><input type="checkbox" id="s22c-' + i + '" checked><span>' + c[1] + '</span></label>'; });
+    widget(root, toneHtml("s22") + h + '</fieldset><button class="cta" id="s22-go" type="button">50 vázlat ellenőrzése</button><div class="tf-bars" id="s22-b"></div><div class="rejects" id="s22-r"></div>', true);
+    $("s22-go").addEventListener("click", function () {
+      var on = CH.map(function (c, i) { return $("s22c-" + i).checked; }), cnt = {}, pass = 0, rej = [], tone = getTone("s22");
+      for (var i = 0; i < 50; i++) {
+        var d = LM.generate(tone, 0.8, Math.random), why = checkDraft(d), k = CH.map(function (c) { return c[0]; }).indexOf(why);
+        if (why && on[k]) { cnt[why] = (cnt[why] || 0) + 1; if (rej.length < 3) rej.push([why, d]); } else pass++;
+      }
+      $("s22-b").innerHTML = '<div class="tf-bar hit"><span>Továbbment</span><span class="track2"><i style="width:' + pass * 2 + '%"></i></span><span class="mono">' + pass + '</span></div>' +
+        CH.map(function (c) { var v = cnt[c[0]] || 0; return '<div class="tf-bar"><span>Kiesett: ' + c[0] + '</span><span class="track2"><i style="width:' + v * 2 + '%"></i></span><span class="mono">' + v + '</span></div>'; }).join("");
+      $("s22-r").innerHTML = rej.length ? '<p class="note">Néhány kiesett vázlat:</p>' + rej.map(function (r) { return '<p class="rej"><b>' + r[0] + ':</b> ' + esc(detok(r[1].tokens, "Anna")) + (r[1].ended ? "" : " …") + '</p>'; }).join("") : "";
+    });
+    $("s22-go").click();
+    finish(root, ["4 ellenőrzés", "ellenőrző fények a fa körül"], "<b>Holnap: két ágens.</b> Mi van, ha a vázlatot nem szabály, hanem egy másik ágens bírálja?");
+  };
+
+  /* ---------- 23. Két ágens ---------- */
+  LESSONS[23] = function (root) {
+    var KEYS = [
+      ["szeret", "ölel", "meleg", "csendes", "barát", "meglepetés", "beszélget", "nevet", "hóesés", "vágysz", "fényes", "lassú", "tea"],
+      ["bejgli", "wifi", "pizsam", "szaloncukor", "zokni", "kakaó", "telefon", "neuron", "súly", "háló", "kanapé", "égősor", "értekezlet", "sütemény", "lapokat"],
+      ["munk", "csapat", "postafiók", "naptár", "értesítés", "január", "feladat", "siker", "energi", "terv", "ötlet", "feltöltőd", "dolgoz"]
+    ];
+    textBlock(root, [
+      "Az utolsó lépés előtt a fa kap egy társat. Az író ágens vázlatokat ír, a kritikus ágens elolvassa, és megmondja, mi a baj vele. Az író addig próbálkozik, amíg a kritikus el nem fogadja.",
+      "A kritikus többet figyel, mint a tegnapi szabályok: azt is, hogy érződik-e a hangnem, és hogy nem túl hosszú-e a szöveg. A munkamegosztás miatt egyik ágensnek sem kell mindenhez értenie.",
+      "Itt az egyik beszélgetésük. Kérj újat, vagy válts hangnemet."
+    ], "Egyszerűsítés: itt a kritikus is egyszerű szabályokból áll, nem egy második nyelvi modell. A nagy rendszerekben gyakran egy másik modell bírál, de a párbeszéd szerkezete ugyanilyen. Ma a második szikra is megjelenik a fán.");
+    widget(root, toneHtml("k23") + '<button class="cta" id="k23-go" type="button">Új beszélgetés</button><div class="chat" id="k23-chat"></div>', true);
+    function critic(d, tone) {
+      var why = checkDraft(d); if (why) return "Ez " + (why === "ismétli önmagát" ? "ismétli önmagát" : why === "nem fejezte be" ? "nincs befejezve" : why) + ". Írd újra.";
+      var t = detok(d.tokens, "").toLowerCase();
+      var hits = KEYS[tone].filter(function (k) { return t.indexOf(k) >= 0; }).length;
+      if (hits < 2) return "Nem elég " + ["meleg", "vicces", "személyes, kollégának szóló"][tone] + ". Kérek egy másikat, amiben jobban érződik a hangnem.";
+      if (wordCount(d.tokens) > 26) return "A hangnem jó, de túl hosszú: " + wordCount(d.tokens) + " szó. Legfeljebb 26 legyen.";
+      return null;
+    }
+    $("k23-go").addEventListener("click", function () {
+      var tone = getTone("k23"), h = "", round;
+      for (round = 1; round <= 8; round++) {
+        var d = LM.generate(tone, 0.8, Math.random), c = critic(d, tone);
+        h += '<div class="msg w"><b>Író, ' + round + '. vázlat</b><p>' + esc(detok(d.tokens, "Anna")) + '</p></div>';
+        if (!c) { h += '<div class="msg k ok"><b>Kritikus</b><p>Ez jó. Mehet.</p></div>'; break; }
+        h += '<div class="msg k"><b>Kritikus</b><p>' + esc(c) + '</p></div>';
+      }
+      if (round > 8) h += '<div class="msg k"><b>Kritikus</b><p>Nyolc kör után sem lett jó. Ma ennyi, holnap folytatjuk.</p></div>';
+      $("k23-chat").innerHTML = h;
+    });
+    onTone("k23", function () { $("k23-go").click(); });
+    $("k23-go").click();
+    finish(root, ["kritikus ágens", "a második szikra"], "<b>Holnap: fénygyújtás.</b> Felkerül a csillag, és minden, amit eddig építettél, egyszerre lép működésbe.");
+  };
+
+  var lessonDay = 0, writeTimer = 0;
+  function renderLesson(day) {
+    clearInterval(writeTimer); live = null;
+    cleanups.forEach(function (f) { try { f(); } catch (e) {} }); cleanups = [];
+    lessonDay = day;
+    var root = $("lesson"); root.textContent = "";
+    var head = el("div", "head");
+    if (!day) {
+      head.appendChild(el("h2", null, "Naponta egy ablak, két perc"));
+      root.appendChild(head);
+      var b = el("div", "body");
+      b.appendChild(el("p", null, "Minden ablak mögött egy rövid magyarázat és egy kipróbálható kísérlet van. Amit megnyitsz, az rákerül a fára, és ott is marad."));
+      b.appendChild(el("p", null, "Ha kihagysz egy napot, nincs baj: a korábbi ablakokat sorban, utólag is kinyithatod."));
+      root.appendChild(b);
+      return;
+    }
+    head.appendChild(el("h2", null, day + ". ablak: " + TITLES[day]));
+    root.appendChild(head);
+    if (LESSONS[day]) LESSONS[day](root);
+    else { var bb = el("div", "body"); bb.appendChild(el("p", null, "Ennek az ablaknak a tartalma még készül. Az alkatrész már felkerült a fára.")); root.appendChild(bb); }
+  }
+
+  function openDoor(day) {
+    if (day !== stage + 1 || day > unlocked) return;
+    stage = day; save();
+    born[day] = performance.now(); needsDraw = true;
+    renderStatus(); renderDoors(); renderLesson(day);
+    canvas.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
+
+  $("cta").addEventListener("click", function () { openDoor(stage + 1); });
+  $("doors").addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest(".door") : null; if (!b || b.disabled) return;
+    var d = parseInt(b.dataset.day, 10);
+    if (d <= stage) { renderLesson(d); $("lesson").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
+    else if (d === stage + 1) openDoor(d);
+  });
+
+  var resetArmed = false;
+  $("reset").addEventListener("click", function () {
+    if (!resetArmed) { resetArmed = true; this.textContent = "Biztosan törlöd? Koppints újra."; var self = this; setTimeout(function () { resetArmed = false; self.textContent = "Haladás törlése"; }, 4000); return; }
+    resetArmed = false; this.textContent = "Haladás törlése";
+    stage = 0; born = {}; save(); needsDraw = true; renderStatus(); renderDoors(); renderLesson(0);
+  });
+
+  function setPreview(on) {
+    previewOn = on; $("preview").hidden = !on;
+    $("previewToggle").textContent = on ? "Előnézet bezárása" : "Szerzői előnézet";
+    previewStage = stage; $("scrub").value = stage; $("scrubOut").textContent = stage;
+    needsDraw = true; renderDoors(); renderLesson(stage);
+  }
+  $("previewToggle").addEventListener("click", function () { setPreview(!previewOn); if (previewOn) $("preview").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); });
+  $("scrub").addEventListener("input", function () {
+    var v = parseInt(this.value, 10);
+    if (v > previewStage) born[v] = performance.now();
+    previewStage = v; $("scrubOut").textContent = v; needsDraw = true;
+    renderLesson(v);
+  });
+
+  // éjfél után, visszatéréskor frissül, melyik ablak nyitható
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    var u = unlockedDay(new Date());
+    if (u !== unlocked) { unlocked = u; renderStatus(); renderDoors(); }
+  });
+
+  resize();
+  renderStatus(); renderDoors(); renderLesson(stage);
+  if (location.hash === "#elonezet") setPreview(true);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="/assets/ait.js"></script>
+<!-- ────────────────────────────────────────────────────────────────
+     GoatCounter — süti nélküli, IP-tárolás nélküli látogatásszámláló.
+     A statisztika: https://csaplard.goatcounter.com/
+     ──────────────────────────────────────────────────────────────── -->
+<script data-goatcounter="https://csaplard.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
