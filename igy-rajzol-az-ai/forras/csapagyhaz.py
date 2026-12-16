@@ -335,7 +335,7 @@ def meretek():
         {"nezet": "elol", "tipus": "hossz", "a": [-f, -m], "b": [-f, -m + LAP_V], "tav": -12, "szoveg": f"{LAP_V:g}"},
         {"nezet": "elol", "tipus": "hossz", "a": [f, -m], "b": [AGY_D / 2, m], "tav": 14, "szoveg": f"{MAGASSAG:g}"},
         {"nezet": "elol", "tipus": "hossz", "a": [-AGY_D / 2, m], "b": [AGY_D / 2, m], "tav": 12, "szoveg": f"Ø{AGY_D:g}"},
-        {"nezet": "elol", "tipus": "mutato", "a": [AGY_D / 2 + 1.2, -m + LAP_V + 1.2], "b": [f - 8, -m + LAP_V + 16], "szoveg": f"R{TO_R:g}"},
+        {"nezet": "elol", "tipus": "mutato", "a": [-AGY_D / 2 - 1.2, -m + LAP_V + 1.2], "b": [-f + 8, -m + LAP_V + 16], "szoveg": f"R{TO_R:g}"},
         {"nezet": "felul", "tipus": "hossz", "a": [-FURAT_D / 2, 0], "b": [FURAT_D / 2, 0], "tav": 0, "szoveg": f"Ø{FURAT_D:g}"},
         {"nezet": "felul", "tipus": "mutato", "a": [c + CSAVAR_D / 2 * 0.707, c + CSAVAR_D / 2 * 0.707], "b": [f + 10, f + 8], "szoveg": f"{CSAVAR_DB}× Ø{CSAVAR_D:g}"},
         {"nezet": "felul", "tipus": "mutato", "a": [-OSZTOKOR_D / 2 * 0.5, OSZTOKOR_D / 2 * 0.866], "b": [-f - 10, f + 8], "szoveg": f"Ø{OSZTOKOR_D:g}"},

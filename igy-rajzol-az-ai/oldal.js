@@ -184,6 +184,7 @@ async function indul() {
     uj("path", { class: "lat", d: ad.lathato.map(lanc).join("") }, g);
     const m = NEZET[nev].m = uj("g", {}, g);
     NEZET[nev].szovegek = [];
+    let also = NEZET[nev].fel, mutAlso = -1e9;      // a nézet és a méretei alsó széle: a nézetfelirat ez alá kerül
     for (const r of rajzAdat.meretek.filter((x) => x.nezet === nev)) {
       let a = [r.a[0], -r.a[1]], b = [r.b[0], -r.b[1]], hol;
       if (r.tipus === "hossz") {
@@ -194,16 +195,19 @@ async function indul() {
         const Y = (r.tav > 0 ? Math.min(a[1], b[1]) : Math.max(a[1], b[1])) - r.tav;
         const a2 = fugg ? [X, a[1]] : [a[0], Y], b2 = fugg ? [X, b[1]] : [b[0], Y];
         uj("path", { class: "mer", d: `M${a[0]} ${a[1]}L${a2[0]} ${a2[1]}M${b[0]} ${b[1]}L${b2[0]} ${b2[1]}M${a2[0]} ${a2[1]}L${b2[0]} ${b2[1]}` }, m);
-        hol = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, "middle"];
+        hol = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, "middle", fugg ? "fugg" : "viz"];
+        also = Math.max(also, a2[1], b2[1]);
       } else {
         uj("path", { class: "mer", d: `M${a[0]} ${a[1]}L${b[0]} ${b[1]}` }, m);
-        hol = [b[0], b[1], b[0] < a[0] ? "end" : "start"];
+        hol = [b[0], b[1], b[0] < a[0] ? "end" : "start", "mut"];
+        mutAlso = Math.max(mutAlso, b[1]);
       }
-      const t = uj("text", { x: hol[0], y: hol[1], "text-anchor": hol[2], "dominant-baseline": "central" }, m);
+      const t = uj("text", { "text-anchor": hol[2], "dominant-baseline": "central" }, m);
       t.textContent = r.szoveg;
-      NEZET[nev].szovegek.push(t);
+      NEZET[nev].szovegek.push({ t, x: hol[0], y: hol[1], mod: hol[3], bal: hol[2] === "end" });
     }
-    const c = NEZET[nev].c = uj("text", { class: "cim", x: 0, y: NEZET[nev].fel + 9, "text-anchor": "middle" }, g);
+    NEZET[nev].also = also; NEZET[nev].mutAlso = mutAlso;
+    const c = NEZET[nev].c = uj("text", { class: "cim", x: 0, "text-anchor": "middle", "dominant-baseline": "hanging" }, g);
     c.textContent = NEZET[nev].cim;
   }
   function rajzKi(atusz, elrendez, meret, ppm) {
@@ -211,9 +215,16 @@ async function indul() {
     rajz.style.opacity = atusz;
     if (atusz <= 0) return;
     rajz.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    const hez = 34, szelX = 58, szelY = 30;       // hely a nézetek között és a széleken (mm)
-    const teljesW = 120 + hez + 120 + 2 * szelX, teljesH = 52 + hez + 120 + 2 * szelY;
-    const k = Math.min(W / teljesW, H / teljesH);
+    const szelX = 58, szelY = 30, px = W < 700 ? 10.5 : 13;   // hely a széleken (mm), betűméret (képpont)
+    // a nézetek közti hely a betűmérettől függ: az elölnézet alá a 120-as méret és a felirat, a felülnézet fölé a mutatók férnek
+    let hez = 34, teljesW, teljesH, k;
+    for (let kor = 0; kor < 2; kor++) {
+      teljesW = 120 + hez + 120 + 2 * szelX; teljesH = 52 + hez + 120 + 2 * szelY;
+      k = Math.min(W / teljesW, H / teljesH);
+      hez = Math.max(34, 27 + 1.7 * px / k + 5 / k);
+    }
+    teljesW = 120 + hez + 120 + 2 * szelX; teljesH = 52 + hez + 120 + 2 * szelY;
+    k = Math.min(W / teljesW, H / teljesH);
     const x0 = (W - teljesW * k) / 2 + (szelX + 60) * k, y0 = (H - teljesH * k) / 2 + (szelY + 26) * k;
     const veg = { elol: [x0, y0], felul: [x0, y0 + (26 + hez + 60) * k], oldal: [x0 + (60 + hez + 60) * k, y0] };
     const e = sima(elrendez);
@@ -226,15 +237,27 @@ async function indul() {
       n.g.style.opacity = nev === "elol" ? 1 : e;
       n.m.style.opacity = meret; n.seg.style.opacity = meret;
       n.c.style.opacity = e;
-      const betu = (W < 700 ? 10.5 : 13) / sk;
-      for (const t of n.szovegek) t.setAttribute("font-size", betu.toFixed(2));
+      const betu = px / sk;
+      for (const s of n.szovegek) {
+        // a méretszám a vonal fölött áll (függőleges méretnél elforgatva, a vonal bal oldalán), a mutató szövege a vonal végétől kicsit elhúzva
+        const x = s.mod === "fugg" ? s.x - betu * 0.62 : s.mod === "mut" ? s.x + (s.bal ? -1 : 1) * betu * 0.35 : s.x;
+        const y = s.mod === "viz" ? s.y - betu * 0.62 : s.y;
+        s.t.setAttribute("x", x.toFixed(2)); s.t.setAttribute("y", y.toFixed(2));
+        s.t.setAttribute("font-size", betu.toFixed(2));
+        if (s.mod === "fugg") s.t.setAttribute("transform", `rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})`);
+      }
       n.c.setAttribute("font-size", (betu * 0.95).toFixed(2));
+      n.c.setAttribute("y", (Math.max(n.also, n.mutAlso + betu * 0.6) + 5 / sk).toFixed(2));
     }
   }
 
   /* ---------------- oldalsáv: kód, kapuk ---------------- */
   const kod = $("kod"), kodsorok = $("kodsorok"), kodfej = $("kodfej"), meres = $("meres");
   let kodLepes = -2;
+  // ha a kódsorok jobbra még folytatódnak, a jobb szél elhalványul: ez jelzi, hogy oldalra húzható
+  const kodSzel = () => kodsorok.classList.toggle("gy-tobb", kodsorok.scrollWidth - kodsorok.clientWidth - kodsorok.scrollLeft > 2);
+  kodsorok.addEventListener("scroll", kodSzel, { passive: true });
+  new ResizeObserver(kodSzel).observe(kodsorok);
   function kodKi(k) {
     if (k === kodLepes) return;
     kodLepes = k;
@@ -244,6 +267,7 @@ async function indul() {
     kodfej.textContent = `csapagyhaz.py · ${a}–${b}. sor`;
     kodsorok.replaceChildren(...sorok.slice(a - 1, b).map((sor, i) => { const e = document.createElement("span"); e.dataset.n = a + i; e.textContent = sor || " "; return e; }));
     kodsorok.scrollTop = 0; kodsorok.scrollLeft = 0;
+    kodSzel();
     const resz = [lepes.ervenyes ? "érvényes alak ✓" : "hibás alak ✗"];
     resz.push(lepes.terfogat ? `térfogat: <b>${hu(lepes.terfogat / 1000, 1)} cm³</b>` : `terület: <b>${hu(lepes.terulet / 100, 1)} cm²</b>`);
     meres.innerHTML = "A CAD-mag szerint: " + resz.join(" · ");

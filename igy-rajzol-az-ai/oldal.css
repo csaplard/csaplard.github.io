@@ -41,6 +41,7 @@
 .gy-meres b{font-weight:560;color:var(--ink)}
 #kodsorok{margin:0;padding:10px 0;background:var(--bg-2);overflow:auto;min-height:0;
   font:400 12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);-webkit-hyphens:none;hyphens:none;tab-size:4}
+#kodsorok.gy-tobb{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 #kodsorok span{display:block;padding:0 14px 0 0;white-space:pre}
 #kodsorok span::before{content:attr(data-n);display:inline-block;width:3.4em;padding-right:1em;text-align:right;color:var(--ink-3)}
 
