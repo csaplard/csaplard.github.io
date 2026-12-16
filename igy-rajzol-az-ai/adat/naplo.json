@@ -1,0 +1,135 @@
+[
+ {
+  "futas": 1,
+  "ido": "2026-12-16T08:36:31+01:00",
+  "megjegyzes": "első futtatás",
+  "eredmeny": "kivétel",
+  "hiba": "TypeError: unsupported operand type(s) for -: 'list' and 'float'"
+ },
+ {
+  "futas": 2,
+  "ido": "2026-12-16T08:36:50+01:00",
+  "megjegyzes": "javítás: a furatkereső az agy palástját és a lekerekített sarkokat is furatnak vette; mostantól csak a befelé néző hengerfelület számít furatnak",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 95.9999,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
+ },
+ {
+  "futas": 3,
+  "ido": "2026-12-16T08:37:09+01:00",
+  "megjegyzes": "kerekítés: az átmérők három tizedesre",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 96.0,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
+ }
+]
