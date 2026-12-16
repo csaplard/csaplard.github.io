@@ -82,6 +82,7 @@ A repó statikus HTML; a GitHub Pages közvetlenül ezt szolgálja ki. Helyi kip
   - csupa nagybetűs monospace feliratok;
   - lila–kék színátmenet, neon, üveghatás a felületen;
   - robot, agy, áramköri kép; gépészeti, gyári, ipari példák.
+    - Egyetlen kivétel: az „Így rajzol egy AI alkatrészt” anyag (`/igy-rajzol-az-ai/`) gépészeti tárgyú, ott az alkatrész maga a téma. Minden más tananyagban és a nyitóoldal szövegeiben a tiltás változatlan.
 - **Őszinteség:**
   - Nincs kitalált statisztika („50+ példa”), kitalált idézet vagy ár-duma. Csak olyan anyag és szám kerülhet ki, ami valóban létezik.
   - Ami szemléltető (figyelemsúly, valószínűség), azt az oldal mondja is ki.
