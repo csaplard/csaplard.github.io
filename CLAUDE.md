@@ -18,7 +18,7 @@ A repó statikus HTML; a GitHub Pages közvetlenül ezt szolgálja ki. Helyi kip
 
 ## Így rajzol egy AI alkatrészt (`/igy-rajzol-az-ai/`)
 
-Görgetésre épülő 3D-bemutató: egy mondatos kérésből hat CAD-művelettel alkatrész, kapukkal ellenőrizve, a végén három nézetes rajz. Ez az egyetlen gépészeti tárgyú anyag (lásd az arculati szabályoknál a kivételt).
+Görgetésre épülő 3D-bemutató: egyetlen mondatból hat CAD-művelettel alkatrész, kapukkal ellenőrizve, a végén háromnézetes rajz. Ez az egyetlen gépészeti tárgyú anyag (lásd az arculati szabályoknál a kivételt).
 
 - `index.html` — a tíz jelenet valódi HTML-lista (`#lepesek`), jelenetenként állóképpel; szkript vagy WebGL nélkül ez látszik. `oldal.css` — csak tokenek; az élő színpadot a `html.gy-elo` osztály kapcsolja be. `oldal.js` — görgetésfigyelő és a three.js jelenet.
 - `forras/csapagyhaz.py` — az AI-ügynök által írt program (build123d), műveletenként egy függvény; `forras/OLVASSEL.md` a futtatás. A Python-környezet nincs a repóban.
@@ -29,11 +29,14 @@ Szabályok:
 
 - **A kép a görgetési arány tiszta függvénye:** `render(p)`, időre futó átmenet nélkül. Teszthez `window.__jelenet(p)` (rögzít), `window.__jelenet(null)` (visszaadja a görgetésnek), `window.__allapot()`.
 - **Egy jelenet, egy változás.** A kamera csak jelenetváltáskor mozdul (`ALLAS`), a jelenet első harmadában.
-- **A görgő és az ujj az oldalt görgeti:** a vászon a záró jelenet második feléig nem kap mutatóeseményt (`touch-action: pan-y`); forgatni csak ott lehet. Nincs scroll-snap, nincs görgetés-eltérítés.
+- **A görgő és az ujj az oldalt görgeti:** a vászon csak a záró jelenet utolsó 40%-ában kap mutatóeseményt, és csak amíg a színpad a képernyőhöz tapad; előtte `pointer-events: none`. Csökkentett mozgásnál is a nyers görgetési arány dönt. Nincs scroll-snap, nincs görgetés-eltérítés.
 - **Rajzolás** csak ha `p` változott, képkockánként egyszer, és csak amíg a színpad látszik és a lap előtérben van. Képpontarány legfeljebb 2, utófeldolgozás nincs.
 - **A kód az igazi:** a kódpanel a `csapagyhaz.py` sorait tölti be a `lepesek.json` sortartománya szerint; a kapuk, a napló és a rajz az `adat/` fájljaiból jön. Számot vagy kódsort kézzel beírni tilos. Ha a program változik, futtasd újra, és készíts új állóképeket.
 - **Őszinteség:** az oldal kimondja, hogy a programot AI-ügynök írta a kérésből, hogy a geometria CAD-magból jön, hogy a lépések közti átmenet szemléltető, és mit hagyott nyitva a kérés. A könyvtár neve csak a forrásjegyzékben és a letölthető kódban szerepel, a szövegben „CAD-mag” és „Python CAD-könyvtár”.
 - `prefers-reduced-motion` esetén jelenetenként a végállapot látszik, kameraút nélkül.
+- **Kapuk:** a kérés minden számának saját kapuja van; a térfogat csak ráadás (a letörés térfogata belefér a tűrésébe). Ha egy mérés nem egyetlen értéket ad, a kapu megbukik, nem kivételt dob.
+- **Hiba esetén** (betöltés, WebGL, elveszett környezet) a `gy-elo` osztály lekerül, és az állóképes lista marad.
+- **JSON-LD:** `LearningResource`, nem `Course`, mert ennek az anyagnak nincs szintje és időigénye; kitalálni nem szabad.
 
 ## Új anyag felvétele
 

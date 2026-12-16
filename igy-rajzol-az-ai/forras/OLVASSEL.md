@@ -1,6 +1,6 @@
 # A csapágyház forrása
 
-A `csapagyhaz.py` egyetlen mondatos kérésből építi fel a peremes csapágyházat, lépésenként ellenőrzi, és kimenti az oldal adatait az `../adat/` mappába. A szkriptet AI-ügynök írta; a futások naplója az `../adat/naplo.json`.
+A `csapagyhaz.py` egyetlen mondatból építi fel a peremes csapágyházat, kapukkal ellenőrzi, és kimenti az oldal adatait az `../adat/` mappába. A programot AI-ügynök írta: a hat műveletet és a kapukat a kérésből, a kimentést, a rajznézeteket és a naplót a bemutató oldalhoz, külön utasításra. A futások naplója az `../adat/naplo.json`.
 
 ## Futtatás
 

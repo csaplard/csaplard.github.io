@@ -30,7 +30,7 @@ async function indul() {
     [THREE, { OrbitControls }, lepesek, kapuk, rajzAdat, naplo, forras] = await Promise.all([
       import("three"), import("three/addons/controls/OrbitControls.js"),
       json("adat/lepesek.json"), json("adat/kapuk.json"), json("adat/rajz.json"), json("adat/naplo.json"),
-      fetch(ALAP + "forras/csapagyhaz.py").then((r) => r.text()),
+      fetch(ALAP + "forras/csapagyhaz.py").then((r) => { if (!r.ok) throw new Error("csapagyhaz.py"); return r.text(); }),
     ]);
   } catch (hiba) {
     console.warn("Az élő bemutató nem indult el, az állóképes lista marad:", hiba.message);
@@ -44,7 +44,10 @@ async function indul() {
   document.documentElement.classList.add("gy-elo");
 
   /* ---------------- three.js jelenet ---------------- */
-  const renderer = new THREE.WebGLRenderer({ canvas: vaszon, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas: vaszon, antialias: true, alpha: true });
+  // ha a böngésző elveszi a WebGL-környezetet (pl. háttérből visszatérve), az állóképes lista jön vissza
+  vaszon.addEventListener("webglcontextlost", (e) => { e.preventDefault(); document.documentElement.classList.remove("gy-elo"); });
+  vaszon.addEventListener("webglcontextrestored", () => { document.documentElement.classList.add("gy-elo"); ker(); });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
@@ -185,9 +188,11 @@ async function indul() {
       let a = [r.a[0], -r.a[1]], b = [r.b[0], -r.b[1]], hol;
       if (r.tipus === "hossz") {
         // méretvonal a két pont között, a „tav” távolsággal kitolva (a nézet síkjában, kifelé)
-        const fugg = Math.abs(a[0] - b[0]) < 1e-6;
-        const ex = fugg ? r.tav : 0, ey = fugg ? 0 : -r.tav;
-        const a2 = [a[0] + ex, a[1] + ey], b2 = [b[0] + ex, b[1] + ey];
+        // függőleges méret, ha a két pont inkább függőlegesen tér el; a méretvonal a távolabbi ponttól számít
+        const fugg = Math.abs(a[1] - b[1]) > Math.abs(a[0] - b[0]);
+        const X = (r.tav > 0 ? Math.max(a[0], b[0]) : Math.min(a[0], b[0])) + r.tav;
+        const Y = (r.tav > 0 ? Math.min(a[1], b[1]) : Math.max(a[1], b[1])) - r.tav;
+        const a2 = fugg ? [X, a[1]] : [a[0], Y], b2 = fugg ? [X, b[1]] : [b[0], Y];
         uj("path", { class: "mer", d: `M${a[0]} ${a[1]}L${a2[0]} ${a2[1]}M${b[0]} ${b[1]}L${b2[0]} ${b2[1]}M${a2[0]} ${a2[1]}L${b2[0]} ${b2[1]}` }, m);
         hol = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, "middle"];
       } else {
@@ -244,7 +249,7 @@ async function indul() {
     meres.innerHTML = "A CAD-mag szerint: " + resz.join(" · ");
   }
   function kapukKi(lista) {
-    const ertek = (x, e) => typeof x === "boolean" ? (x ? "igen" : "nem") : Array.isArray(x) ? x.map((y) => hu(y, 1)).join("; ") : hu(x, e === "mm" ? 1 : 0) + (e ? " " + e : "");
+    const ertek = (x, e) => typeof x === "boolean" ? (x ? "igen" : "nem") : Array.isArray(x) ? x.map((y) => hu(y, 1)).join("; ") : hu(x, e === "mm" || e === "°" ? 1 : 0) + (e === "°" ? "°" : e ? " " + e : "");
     const t = document.createElement("table");
     t.innerHTML = "<thead><tr><th>Kapu</th><th class='sz'>Mért</th><th class='sz gy-elv'>Elvárt</th><th>Eredmény</th></tr></thead>";
     const tb = t.createTBody();
@@ -274,15 +279,17 @@ async function indul() {
 
   /* ---------------- render(p): a teljes állapot p függvénye ---------------- */
   let utolso = null;
+  let tapad = true;                               // a színpad éppen a képernyőhöz tapad-e
   function render(p) {
     p = clamp(p);
     let j = Math.min(N - 1, Math.floor(p * N)), t = clamp(p * N - j);
+    const nyersT = t;
     if (kevesMozgas.matches) t = 1;               // csökkentett mozgás: jelenetenként állókép, kameraút nélkül
     const elozoAllas = ALLAS[Math.max(0, j - 1)], allas = ALLAS[j];
     const mozdul = elozoAllas !== allas;
     const kt = mozdul ? sima(szakasz(t, 0, 0.32)) : 1;          // a kamera csak jelenetváltáskor mozdul
     const u = mozdul ? szakasz(t, 0.34, 0.92) : szakasz(t, 0.06, 0.9);   // a jelenet saját változása
-    const forog = j === 9 && t > 0.6;
+    const forog = j === 9 && nyersT > 0.6 && tapad;   // forgatni csak a záró jelenet végén, tapadó színpadon lehet
     if (!forog) kezi = false;
     let mag = 0;
     if (!(forog && kezi)) mag = kameraAllas(elozoAllas, allas, kt);
@@ -330,6 +337,12 @@ async function indul() {
       meretVeg.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pontok, 3));
     }
     meretId = vonal ? aktiv.id : null;
+    if (j === 7) {                                              // a táblázat a helyére fér: mindig az éppen megjelenő sor látszik
+      const doboz = $("kapuk"), sav = doboz.closest(".gy-oldal");
+      doboz.style.maxHeight = Math.max(60, sav.getBoundingClientRect().bottom - 36 - doboz.getBoundingClientRect().top) + "px";
+      const sor = sorokK[Math.max(0, Math.min(hany, sorokK.length) - 1)];
+      doboz.scrollTop = sor ? Math.max(0, sor.offsetTop + sor.offsetHeight - doboz.clientHeight) : 0;
+    }
 
     // 8–9. jelenet: a vászon átúszik a rajzba, majd vissza
     let atusz = 0, elrendez = 0, meret = 0;
@@ -361,11 +374,14 @@ async function indul() {
   function meretez() {
     const w = hely.clientWidth, h = hely.clientHeight;
     if (!w || !h) return;
-    if (w !== W || h !== H) { W = w; H = h; renderer.setSize(W, H, false); camera.aspect = W / H; piszkos = true; }
+    if (w !== W || h !== H) { W = w; H = h; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); piszkos = true; }
   }
   function kocka() {
     varakozik = false;
     if (!lathato || document.hidden) return;
+    const hol = ut.getBoundingClientRect();
+    const most = kezzel !== null || (hol.top <= 1 && hol.bottom >= szinpad.offsetHeight - 1);
+    if (most !== tapad) { tapad = most; piszkos = true; }
     meretez();
     const p = arany();
     if (!piszkos && Math.abs(p - elozoP) < 1e-5) return;
@@ -415,4 +431,8 @@ async function indul() {
   }
 }
 
-indul();
+indul().catch((hiba) => {
+  // ha az indulás bármelyik pontján hiba történik, az állóképes lista marad
+  document.documentElement.classList.remove("gy-elo");
+  console.warn("Az élő bemutató leállt, az állóképes lista marad:", hiba);
+});

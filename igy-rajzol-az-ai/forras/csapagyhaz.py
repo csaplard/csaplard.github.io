@@ -1,16 +1,19 @@
-"""Peremes csapágyház egy mondatos kérésből.
+"""Peremes csapágyház egyetlen mondatból.
 
 A kérés, szó szerint:
 „Peremes csapágyház: 120×120×12 mm-es alaplap 10 mm-es saroklekerekítéssel,
 közepén Ø70×40 mm-es agy, Ø47 mm-es átmenő furat, négy Ø11 mm-es csavarfurat
 96 mm-es osztókörön, az agy tövén R4 lekerekítés, a furat peremén 1×45° letörés.”
 
-Ezt a szkriptet AI-ügynök írta a fenti kérésből, a build123d könyvtárral.
+Ezt a programot AI-ügynök írta a build123d könyvtárral. A hat műveletet és az
+ellenőrző kapukat a fenti kérésből; a kimentést, a rajznézeteket és a naplót a
+bemutató oldalhoz, külön utasításra.
 Futtatás: lásd OLVASSEL.md. A kimenet az ../adat/ mappába kerül.
 
-Két értelmezés, amelyet a kérés nyitva hagyott:
+Három dolog, amelyet a kérés nyitva hagyott, és az ügynök döntött el:
 - az agy 40 mm-e az alaplap felső síkjától mérve értendő (teljes magasság 52 mm);
-- a letörés a furat mindkét peremére kerül (fent és lent).
+- a letörés a furat mindkét peremére kerül (fent és lent);
+- a négy csavarfurat a sarkok felé áll (az osztókörön 45°-tól indulva).
 """
 
 import datetime
@@ -22,8 +25,8 @@ import traceback
 from pathlib import Path
 
 from build123d import (
-    Axis, Circle, Cylinder, GeomType, Plane, PolarLocations, Pos,
-    RectangleRounded, Align, chamfer, extrude, fillet,
+    Align, Cylinder, GeomType, PolarLocations, Pos, RectangleRounded,
+    chamfer, extrude, fillet,
 )
 
 # ---- a kérés számai -------------------------------------------------------
@@ -110,11 +113,11 @@ def elvart_terfogat():
     return lap + agy_v - furat_v - csavar_v + to_v - letores_v
 
 
-def z_furatok(test):
-    """A Z tengellyel párhuzamos furatok: (sugár, x, y).
+def z_hengerek(test):
+    """A Z tengellyel párhuzamos hengerfelületek: (sugár, x, y, furat-e).
 
-    Furat az a hengerfelület, amelynek normálisa a tengely felé mutat; így az agy
-    palástja és a lekerekített sarkok nem számítanak bele.
+    Furat az a hengerfelület, amelynek normálisa a tengely felé mutat; az agy
+    palástja és a lekerekített sarkok kifelé néznek.
     """
     ki = []
     for lap in test.faces().filter_by(GeomType.CYLINDER):
@@ -124,29 +127,43 @@ def z_furatok(test):
         pont = lap.position_at(0.5, 0.5)
         normalis = lap.normal_at(pont)
         kifele = (pont.X - tengely.position.X) * normalis.X + (pont.Y - tengely.position.Y) * normalis.Y
-        if kifele < 0:
-            ki.append((lap.radius, tengely.position.X, tengely.position.Y))
+        ki.append((lap.radius, tengely.position.X, tengely.position.Y, kifele < 0))
     return ki
+
+
+def egy(ertekek):
+    """Ha minden mért érték egyforma, azt adja vissza; különben a listát (az a kapun megbukik)."""
+    kulonbozo = sorted({round(e, 3) for e in ertekek})
+    return kulonbozo[0] if len(kulonbozo) == 1 else kulonbozo
 
 
 def kapuk(test):
     """Minden kapu: mért érték, elvárt érték, tűrés, eredmény, és egy méretvonal a testen."""
     bb = test.bounding_box()
-    hengerek = z_furatok(test)
-    kozep = [h for h in hengerek if math.hypot(h[1], h[2]) < 1e-6]
-    kulso = [h for h in hengerek if math.hypot(h[1], h[2]) > 1e-6]
-    furat_d = min((2 * h[0] for h in kozep), default=0.0)
-    csavar_d = sorted({round(2 * h[0], 3) for h in kulso})
-    kozepek = sorted({(round(h[1], 4), round(h[2], 4)) for h in kulso})
-    osztokor = sorted({round(2 * math.hypot(x, y), 3) for x, y in kozepek})
+    hengerek = z_hengerek(test)
+    tengelyben = lambda h: math.hypot(h[1], h[2]) < 1e-6
+    furat_d = egy(2 * h[0] for h in hengerek if h[3] and tengelyben(h))
+    agy_d = egy(2 * h[0] for h in hengerek if not h[3] and tengelyben(h))
+    csavar = [h for h in hengerek if h[3] and not tengelyben(h)]
+    kozepek = sorted({(round(h[1], 3), round(h[2], 3)) for h in csavar})
+    sarok_r = egy(h[0] for h in hengerek if not h[3] and not tengelyben(h))
+    # vízszintes, fölfelé néző síklapok magassága: a legalsó az alaplap teteje
+    felso_sikok = sorted(lap.center().Z for lap in test.faces().filter_by(GeomType.PLANE)
+                         if lap.normal_at(lap.position_at(0.5, 0.5)).Z > 0.999)
+    lap_v = round(felso_sikok[0], 3) if felso_sikok else 0.0
+    # a lekerekítés tóruszfelület, a letörés kúpfelület; a méretük a felület magassága
+    toruszok = [lap.bounding_box().size.Z for lap in test.faces().filter_by(GeomType.TORUS)]
+    kupok = test.faces().filter_by(GeomType.CONE)
     f = LAP / 2
     c = OSZTOKOR_D / 2 * math.cos(math.radians(45))
 
     def kapu(azon, nev, mert, elvart, tures, egyseg, vonal):
-        if isinstance(elvart, (int, float)) and not isinstance(elvart, bool):
+        if isinstance(mert, bool) or isinstance(elvart, bool):
+            jo = mert == elvart
+        elif isinstance(mert, (int, float)):
             jo = abs(mert - elvart) <= tures
         else:
-            jo = mert == elvart
+            jo = False                      # több különböző vagy hiányzó érték: megbukott
         return {"id": azon, "nev": nev, "mert": mert, "elvart": elvart,
                 "tures": tures, "egyseg": egyseg, "megfelel": bool(jo), "vonal": vonal}
 
@@ -157,16 +174,26 @@ def kapuk(test):
              [[f, -f, 0], [f, f, 0]]),
         kapu("magassag", "Befoglaló magasság", round(bb.size.Z, 3), MAGASSAG, 0.01, "mm",
              [[AGY_D / 2, 0, 0], [AGY_D / 2, 0, MAGASSAG]]),
-        kapu("furat", "Átmenő furat átmérője", round(furat_d, 3), FURAT_D, 0.01, "mm",
+        kapu("lap_v", "Alaplap vastagsága", lap_v, LAP_V, 0.01, "mm",
+             [[f, -f, 0], [f, -f, LAP_V]]),
+        kapu("sarok_r", "Sarok sugara", sarok_r, SAROK_R, 0.01, "mm",
+             [[f - SAROK_R, -f + SAROK_R, LAP_V], [f - SAROK_R * 0.293, -f + SAROK_R * 0.293, LAP_V]]),
+        kapu("agy_d", "Agy átmérője", agy_d, AGY_D, 0.01, "mm",
+             [[-AGY_D / 2, 0, MAGASSAG], [AGY_D / 2, 0, MAGASSAG]]),
+        kapu("furat", "Furat átmérője", furat_d, FURAT_D, 0.01, "mm",
              [[-FURAT_D / 2, 0, MAGASSAG], [FURAT_D / 2, 0, MAGASSAG]]),
         kapu("csavar_db", "Csavarfuratok száma", len(kozepek), CSAVAR_DB, 0, "db",
              [[c, c, LAP_V], [-c, c, LAP_V], [-c, -c, LAP_V], [c, -c, LAP_V], [c, c, LAP_V]]),
-        kapu("csavar_d", "Csavarfurat átmérője",
-             csavar_d[0] if len(csavar_d) == 1 else csavar_d, CSAVAR_D, 0.01, "mm",
+        kapu("csavar_d", "Csavarfurat átmérője", egy(2 * h[0] for h in csavar), CSAVAR_D, 0.01, "mm",
              [[c - CSAVAR_D / 2, c, LAP_V], [c + CSAVAR_D / 2, c, LAP_V]]),
-        kapu("osztokor", "Osztókör átmérője",
-             osztokor[0] if len(osztokor) == 1 else osztokor, OSZTOKOR_D, 0.01, "mm",
-             [[-c, -c, LAP_V], [c, c, LAP_V]]),
+        kapu("osztokor", "Osztókör átmérője", egy(2 * math.hypot(x, y) for x, y in kozepek),
+             OSZTOKOR_D, 0.01, "mm", [[-c, -c, LAP_V], [c, c, LAP_V]]),
+        kapu("to_r", "Lekerekítés az agy tövén", egy(toruszok), TO_R, 0.01, "mm", None),
+        kapu("letores_db", "Letörések száma", len(kupok), 2, 0, "db", None),
+        kapu("letores", "Letörés mérete", egy(lap.bounding_box().size.Z for lap in kupok),
+             LETORES, 0.01, "mm", None),
+        kapu("letores_szog", "Letörés szöge", egy(abs(lap.semi_angle) for lap in kupok),
+             45.0, 0.1, "°", None),
         kapu("terfogat", "Térfogat", round(test.volume, 1), round(elvart_terfogat(), 1),
              round(elvart_terfogat() * 0.001, 1), "mm³", None),
         kapu("zart_test", "Érvényes, zárt test",
@@ -297,13 +324,16 @@ def nezet_adat(test, honnan, fel):
 
 
 def meretek():
-    """A kérés méretei a nézeteken. Koordináták a nézet saját síkjában, mm-ben."""
+    """A kérés méretei a nézeteken. Koordináták a nézet saját síkjában, mm-ben.
+
+    A méretszámok a kérés számai, nem mérések; hogy a test tényleg ekkora, azt a kapuk mérik.
+    """
     f, m = LAP / 2, MAGASSAG / 2
     c = OSZTOKOR_D / 2 * math.cos(math.radians(45))
     return [
         {"nezet": "elol", "tipus": "hossz", "a": [-f, -m], "b": [f, -m], "tav": -14, "szoveg": f"{LAP:g}"},
         {"nezet": "elol", "tipus": "hossz", "a": [-f, -m], "b": [-f, -m + LAP_V], "tav": -12, "szoveg": f"{LAP_V:g}"},
-        {"nezet": "elol", "tipus": "hossz", "a": [f, -m], "b": [f, m], "tav": 14, "szoveg": f"{MAGASSAG:g}"},
+        {"nezet": "elol", "tipus": "hossz", "a": [f, -m], "b": [AGY_D / 2, m], "tav": 14, "szoveg": f"{MAGASSAG:g}"},
         {"nezet": "elol", "tipus": "hossz", "a": [-AGY_D / 2, m], "b": [AGY_D / 2, m], "tav": 12, "szoveg": f"Ø{AGY_D:g}"},
         {"nezet": "elol", "tipus": "mutato", "a": [AGY_D / 2 + 1.2, -m + LAP_V + 1.2], "b": [f - 8, -m + LAP_V + 16], "szoveg": f"R{TO_R:g}"},
         {"nezet": "felul", "tipus": "hossz", "a": [-FURAT_D / 2, 0], "b": [FURAT_D / 2, 0], "tav": 0, "szoveg": f"Ø{FURAT_D:g}"},
@@ -311,7 +341,7 @@ def meretek():
         {"nezet": "felul", "tipus": "mutato", "a": [-OSZTOKOR_D / 2 * 0.5, OSZTOKOR_D / 2 * 0.866], "b": [-f - 10, f + 8], "szoveg": f"Ø{OSZTOKOR_D:g}"},
         {"nezet": "felul", "tipus": "mutato", "a": [f - SAROK_R * 0.293, -f + SAROK_R * 0.293], "b": [f + 10, -f - 8], "szoveg": f"R{SAROK_R:g}"},
         {"nezet": "oldal", "tipus": "mutato", "a": [FURAT_D / 2 + 0.5, m - 0.5], "b": [f - 6, m + 10], "szoveg": f"{LETORES:g}×45°"},
-        {"nezet": "oldal", "tipus": "hossz", "a": [f, -m + LAP_V], "b": [f, m], "tav": 14, "szoveg": f"{AGY_M:g}"},
+        {"nezet": "oldal", "tipus": "hossz", "a": [f, -m + LAP_V], "b": [AGY_D / 2, m], "tav": 14, "szoveg": f"{AGY_M:g}"},
     ]
 
 

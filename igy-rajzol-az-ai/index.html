@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Így rajzol egy AI alkatrészt: egy mondatból műhelyrajz · AI-tananyagok</title>
-<meta name="description" content="Görgess, és nézd végig, ahogy egy mondatos kérésből alkatrész épül: az AI nem képet rajzol, hanem utasításokat ír egy CAD-magnak, az eredményt pedig kód méri vissza.">
+<meta name="description" content="Egyetlen mondatból alkatrész: az AI nem képet rajzol, hanem programot ír egy CAD-magnak, az eredményt pedig kód méri vissza. Görgetésre épülő 3D-bemutató.">
 <meta name="author" content="Csaplár Dániel">
 <link rel="canonical" href="https://ailessons.hu/igy-rajzol-az-ai/">
 <meta property="og:type" content="website">
@@ -16,11 +16,11 @@
 <meta property="og:site_name" content="AI-tananyagok">
 <meta property="og:url" content="https://ailessons.hu/igy-rajzol-az-ai/">
 <meta property="og:title" content="Így rajzol egy AI alkatrészt: egy mondatból műhelyrajz">
-<meta property="og:description" content="Görgess, és nézd végig, ahogy egy mondatos kérésből alkatrész épül: az AI utasításokat ír egy CAD-magnak, az eredményt pedig kód méri vissza.">
+<meta property="og:description" content="Egyetlen mondatból alkatrész: az AI nem képet rajzol, hanem programot ír egy CAD-magnak, az eredményt pedig kód méri vissza.">
 <meta property="og:image" content="https://ailessons.hu/igy-rajzol-az-ai/poszter-v1.jpg">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
-<meta property="og:image:alt" content="Peremes csapágyház vonalas 3D képe arany élekkel, mellette a három nézetes műhelyrajza">
+<meta property="og:image:alt" content="Peremes csapágyház vonalas 3D képe arany élekkel, mellette a háromnézetes, méretezett rajza">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0c0e'/><path d='M16 5v22' stroke='%23e8b44c' stroke-width='3' stroke-linecap='round'/><rect x='6' y='9' width='7' height='5' fill='none' stroke='%23eceae4' stroke-width='1.5'/><rect x='19' y='18' width='7' height='5' fill='none' stroke='%23eceae4' stroke-width='1.5'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
   "@context": "https://schema.org",
   "@type": "LearningResource",
   "name": "Így rajzol egy AI alkatrészt",
-  "description": "Görgetésre épülő 3D-bemutató: egy mondatos kérésből hat CAD-művelettel alkatrész, kilenc ellenőrző kapuval és három nézetes rajzzal.",
+  "description": "Görgetésre épülő 3D-bemutató: egyetlen mondatból hat CAD-művelettel alkatrész, ellenőrző kapukkal és háromnézetes rajzzal.",
   "url": "https://ailessons.hu/igy-rajzol-az-ai/",
   "inLanguage": "hu",
   "isAccessibleForFree": true,
@@ -48,14 +48,14 @@
 <body>
 <header class="top fixed">
   <a class="brand" href="/">AI-tananyagok</a>
-  <nav aria-label="Navigáció"><a href="/#minden">Minden anyag</a><a class="wide" href="#valodi">Mi valódi?</a><a class="wide" href="#naplo">Lépésnapló</a></nav>
+  <nav aria-label="Navigáció"><a href="/#minden">Minden anyag</a><a class="wide" href="#valodi">Mi valódi?</a><a class="wide" href="#naplo">Futásnapló</a></nav>
   <button class="theme" type="button" data-theme-toggle aria-label="Színtéma váltása"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
 </header>
 
 <main class="page-top">
 <section class="gy-nyito wrap">
   <h1>Így rajzol egy AI alkatrészt</h1>
-  <p class="gy-lede">Az AI nem képet rajzol, hanem utasításokat ír egy CAD-magnak, az eredményt pedig kód méri vissza. Görgess: lefelé épül az alkatrész, felfelé visszabomlik.</p>
+  <p class="gy-lede">Az AI nem képet rajzol, hanem utasításokat ír egy CAD-magnak, az eredményt pedig kód méri vissza.<span class="gy-csak-elo"> Görgess: lefelé épül az alkatrész, felfelé visszabomlik.</span></p>
 </section>
 
 <section class="gy-ut" id="ut" aria-label="Az alkatrész felépítése tíz lépésben">
@@ -100,7 +100,7 @@
         <li id="j6" data-lepes="5">
           <img src="/igy-rajzol-az-ai/allokepek/j6.jpg" width="1200" height="900" loading="lazy" alt="Lekerekítés az agy tövén és letörés a furat peremén">
           <h2><a href="#j6">Lekerekítés és letörés</a></h2>
-          <p>Az agy töve 4 mm-es lekerekítést kap, a furat két pereme 1 mm-es letörést. A kód az éleket a helyük és a sugaruk alapján választja ki.</p>
+          <p>Az agy töve 4 mm-es lekerekítést kap, a furat két pereme 1 mm-es letörést. A program maga keresi meg az érintett éleket a sugaruk alapján, az agy tövénél a magasságuk alapján is.</p>
         </li>
         <li id="j7">
           <img src="/igy-rajzol-az-ai/allokepek/j7.jpg" width="1200" height="900" loading="lazy" alt="A kész alkatrész egy arany méretvonallal">
@@ -111,12 +111,12 @@
         <li id="j8">
           <img src="/igy-rajzol-az-ai/allokepek/j8.jpg" width="1200" height="900" loading="lazy" alt="Három nézetes műhelyrajz méretekkel">
           <h2><a href="#j8">Három nézet a testből</a></h2>
-          <p>A rajz ugyanabból a testből számolt vetület, európai elrendezésben: elölnézet, alatta a felülnézet, mellette az oldalnézet. A szaggatott vonal takart él.</p>
+          <p>A rajz vonalai ugyanabból a testből számolt vetületek, európai elrendezésben: elölnézet, alatta a felülnézet, mellette az oldalnézet. A szaggatott vonal takart él.</p>
         </li>
         <li id="j9">
           <img src="/igy-rajzol-az-ai/allokepek/j9.jpg" width="1200" height="900" loading="lazy" alt="A kész peremes csapágyház">
           <h2><a href="#j9">Forgasd körbe</a></h2>
-          <p>A kész alkatrészt itt húzással forgathatod, dupla kattintásra visszaáll. A programot letöltheted, és magad is lefuttathatod.</p>
+          <p><span class="gy-csak-elo">A kész alkatrészt itt húzással forgathatod, dupla kattintásra vagy koppintásra visszaáll. </span>A programot letöltheted, és magad is lefuttathatod.</p>
           <p class="gy-apro"><a href="/igy-rajzol-az-ai/forras/csapagyhaz.py" download>A forráskód letöltése</a> · <a href="/igy-rajzol-az-ai/forras/OLVASSEL.md">futtatási leírás</a></p>
         </li>
       </ol>
@@ -132,16 +132,18 @@
 
 <section class="gy-szoveg wrap" id="valodi">
   <h2>Mi valódi, és mi szemléltető?</h2>
-  <p><strong>Valódi a program.</strong> A fenti kódot AI-ügynök írta abból az egy mondatból, amelyet az oldal tetején látsz, egy Python CAD-könyvtárral. A kódpanel sorai magából a letölthető fájlból töltődnek be, nem külön a megjelenítéshez készültek.</p>
-  <p><strong>Valódi a geometria.</strong> Minden lépés testét a CAD-mag számolta ki; a böngésző csak megjeleníti a kimentett hálót és éleket. A kapuk számai és a rajz vonalai ugyanabból a futásból származnak.</p>
+  <p><strong>Valódi a program.</strong> AI-ügynök írta egy Python CAD-könyvtárral. A hat műveletet és az ellenőrző kapukat abból az egy mondatból, amelyet az első jelenetben olvasol; az adatok kimentését, a rajznézeteket és a naplót ehhez az oldalhoz, külön utasításra. A kódpanel sorai magából a letölthető fájlból töltődnek be, nem külön a megjelenítéshez készültek.</p>
+  <p><strong>Valódi a geometria.</strong> Minden lépés testét a CAD-mag számolta ki; a böngésző csak megjeleníti a kimentett hálót és éleket. A kapuk számai és a rajz kontúrvonalai ugyanabból a futásból származnak. A rajzon a méretszámok viszont a kérés számai, nem mérések: hogy a test tényleg ekkora, azt a kapuk mérik.</p>
+  <p><strong>A rajz egyszerűsített.</strong> Három nézet és a kérés méretei szerepelnek rajta; tűrés, felületminőség, anyag és szövegmező nincs, ezért gyártásra így nem adható ki.</p>
   <p><strong>Szemléltető az átmenet.</strong> A CAD-mag egy műveletet egyben számol ki. Az, hogy az élek fokozatosan rajzolódnak be, a lap pedig lassan emelkedik, csak a bemutató kedvéért van így.</p>
-  <p><strong>Két dolgot a kérés nyitva hagyott,</strong> ezeket az ügynök maga döntötte el, és a kód elején leírta: az agy 40 mm-e az alaplap felső síkjától számít, így a teljes magasság 52 mm, a letörés pedig a furat mindkét peremére került. Egy valódi megrendelésnél ezekre rá kellene kérdezni.</p>
-  <p><strong>Amit a kapuk nem néznek:</strong> csak azt mérik, ami a kérésben számként szerepel. Azt, hogy az alkatrész gyártható-e vagy elbírja-e a terhelést, ez a program nem vizsgálja.</p>
+  <p><strong>Három dolgot a kérés nyitva hagyott,</strong> ezeket az ügynök maga döntötte el, és a kód elején leírta: az agy 40 mm-e az alaplap felső síkjától számít, így a teljes magasság 52 mm; a letörés a furat mindkét peremére került; a négy csavarfurat pedig a sarkok felé áll. Egy valódi megrendelésnél ezekre rá kellene kérdezni.</p>
+  <p><strong>Amit a kapuk nem néznek:</strong> csak azt mérik, ami a kérésben számként szerepel, és az elvárt értékeket a program a saját elejére beírt számokból veszi. Ha az ügynök ott félreolvasta volna a kérést, a kapuk nem vennék észre. Azt sem vizsgálják, hogy az alkatrész gyártható-e, vagy elbírja-e a terhelést.</p>
 </section>
 
 <section class="gy-szoveg wrap" id="naplo">
-  <h2>Lépésnapló</h2>
+  <h2>Futásnapló</h2>
   <p>A program minden futtatását naplózza, a hibával végződőt is. Az első futás valóban hibával állt meg: az ellenőrző kód furatnak nézte az agy palástját és a lekerekített sarkokat is, ezért egyetlen átmérő helyett többet kapott. A javítás óta csak a befelé néző hengerfelület számít furatnak.</p>
+  <p>Egy független átnézés később azt is kimutatta, hogy a kapuk nem vették volna észre, ha a letörés kimarad: a térfogata belefért a térfogatkapu tűrésébe. Azóta a kérés minden számának saját kapuja van.</p>
   <ol class="gy-naplo" id="naplo-lista"><li>A teljes napló: <a href="/igy-rajzol-az-ai/adat/naplo.json">naplo.json</a></li></ol>
 </section>
 

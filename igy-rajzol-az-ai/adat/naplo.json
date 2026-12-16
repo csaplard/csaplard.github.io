@@ -320,5 +320,215 @@
   ],
   "megbukott": [],
   "eredmeny": "megfelelt"
+ },
+ {
+  "futas": 7,
+  "ido": "2026-12-16T09:26:31+01:00",
+  "megjegyzes": "független átnézés után: külön kapu a lapvastagságra, a sarokra, az agyra, a lekerekítésre és a letörésre; a nem egyértelmű mérés megbukik, nem kivételt dob",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "lap_v",
+    "mert": 12.0,
+    "elvart": 12.0,
+    "megfelel": true
+   },
+   {
+    "id": "sarok_r",
+    "mert": 10.0,
+    "elvart": 10.0,
+    "megfelel": true
+   },
+   {
+    "id": "agy_d",
+    "mert": 70.0,
+    "elvart": 70.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 96.0,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "to_r",
+    "mert": 4.0,
+    "elvart": 4.0,
+    "megfelel": true
+   },
+   {
+    "id": "letores_db",
+    "mert": 2,
+    "elvart": 2,
+    "megfelel": true
+   },
+   {
+    "id": "letores",
+    "mert": 1.0,
+    "elvart": 1.0,
+    "megfelel": true
+   },
+   {
+    "id": "letores_szog",
+    "mert": 45.0,
+    "elvart": 45.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
+ },
+ {
+  "futas": 8,
+  "ido": "2026-12-16T09:28:15+01:00",
+  "megjegyzes": "szövegjavítás a fájl elején; a geometria változatlan",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "lap_v",
+    "mert": 12.0,
+    "elvart": 12.0,
+    "megfelel": true
+   },
+   {
+    "id": "sarok_r",
+    "mert": 10.0,
+    "elvart": 10.0,
+    "megfelel": true
+   },
+   {
+    "id": "agy_d",
+    "mert": 70.0,
+    "elvart": 70.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 96.0,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "to_r",
+    "mert": 4.0,
+    "elvart": 4.0,
+    "megfelel": true
+   },
+   {
+    "id": "letores_db",
+    "mert": 2,
+    "elvart": 2,
+    "megfelel": true
+   },
+   {
+    "id": "letores",
+    "mert": 1.0,
+    "elvart": 1.0,
+    "megfelel": true
+   },
+   {
+    "id": "letores_szog",
+    "mert": 45.0,
+    "elvart": 45.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
  }
 ]

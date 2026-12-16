@@ -39,12 +39,17 @@
 .gy-kod[hidden]{display:none!important}
 .gy-kodfej,.gy-meres{margin:0;font:450 13.5px/1.4 var(--font-disp);color:var(--ink-2);font-variant-numeric:tabular-nums}
 .gy-meres b{font-weight:560;color:var(--ink)}
-#kodsorok{margin:0;padding:10px 0;background:var(--bg-2);border-left:2px solid var(--gold);overflow:auto;min-height:0;
+#kodsorok{margin:0;padding:10px 0;background:var(--bg-2);overflow:auto;min-height:0;
   font:400 12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);-webkit-hyphens:none;hyphens:none;tab-size:4}
 #kodsorok span{display:block;padding:0 14px 0 0;white-space:pre}
 #kodsorok span::before{content:attr(data-n);display:inline-block;width:3.4em;padding-right:1em;text-align:right;color:var(--ink-3)}
 
+.gy-csak-elo{display:none}
+.gy-elo .gy-csak-elo{display:inline}
+.gy-elo .gy-csak-allo{display:none}
+
 /* kapuk */
+.gy-elo .gy-kapuk{overflow:hidden;position:relative}
 .gy-kapuk table{border-collapse:collapse;width:100%;font:450 13px/1.35 var(--font-disp);font-variant-numeric:tabular-nums}
 .gy-kapuk th,.gy-kapuk td{text-align:left;padding:3px 10px 3px 0;border-bottom:1px solid var(--line);vertical-align:baseline}
 .gy-kapuk th{font-weight:450;color:var(--ink-2)}
