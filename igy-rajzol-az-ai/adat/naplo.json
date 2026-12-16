@@ -131,5 +131,194 @@
   ],
   "megbukott": [],
   "eredmeny": "megfelelt"
+ },
+ {
+  "futas": 4,
+  "ido": "2026-12-16T08:40:01+01:00",
+  "megjegyzes": "kimenet bővítve: megszűnt lapok és élek, lépésenkénti érvényesség és térfogat",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 96.0,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
+ },
+ {
+  "futas": 5,
+  "ido": "2026-12-16T08:44:29+01:00",
+  "megjegyzes": "rajz: az osztókör szerkesztővonalként a felülnézeten",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 96.0,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
+ },
+ {
+  "futas": 6,
+  "ido": "2026-12-16T08:48:19+01:00",
+  "megjegyzes": "javítás: a hengerpalást varratvonala nem él, kiszűrve (valódi él az, ami két lap határa)",
+  "kapuk": [
+   {
+    "id": "szelesseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "melyseg",
+    "mert": 120.0,
+    "elvart": 120.0,
+    "megfelel": true
+   },
+   {
+    "id": "magassag",
+    "mert": 52.0,
+    "elvart": 52.0,
+    "megfelel": true
+   },
+   {
+    "id": "furat",
+    "mert": 47.0,
+    "elvart": 47.0,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_db",
+    "mert": 4,
+    "elvart": 4,
+    "megfelel": true
+   },
+   {
+    "id": "csavar_d",
+    "mert": 11.0,
+    "elvart": 11.0,
+    "megfelel": true
+   },
+   {
+    "id": "osztokor",
+    "mert": 96.0,
+    "elvart": 96.0,
+    "megfelel": true
+   },
+   {
+    "id": "terfogat",
+    "mert": 231553.9,
+    "elvart": 231553.9,
+    "megfelel": true
+   },
+   {
+    "id": "zart_test",
+    "mert": true,
+    "elvart": true,
+    "megfelel": true
+   }
+  ],
+  "megbukott": [],
+  "eredmeny": "megfelelt"
  }
 ]

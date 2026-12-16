@@ -208,21 +208,20 @@ def lap_jel(lap):
 
 
 def valodi_elek(alak):
-    """Az alak élei a hengerpalástok varratvonalai nélkül (azok nem látható élek)."""
+    """Az alak élei a hengerpalástok varratvonalai nélkül (azok nem látható élek).
+
+    Zárt testben minden valódi él két lap határa; a varrat csak egy laphoz tartozik.
+    """
+    lapok = alak.faces()
     hany_lap = {}
-    for lap in alak.faces():
-        lap_elei = {}
-        for el in lap.edges():
-            lap_elei[el_jel(el)] = lap_elei.get(el_jel(el), 0) + 1
-        for jel, db in lap_elei.items():
-            if db > 1:
-                hany_lap[jel] = -99        # ugyanazon a lapon kétszer: varrat
-            else:
-                hany_lap[jel] = hany_lap.get(jel, 0) + 1
+    for lap in lapok:
+        for jel in {el_jel(el) for el in lap.edges()}:
+            hany_lap[jel] = hany_lap.get(jel, 0) + 1
+    kell = 2 if len(lapok) > 1 else 1          # a vázlat egyetlen lap: ott minden él marad
     ki, latott = [], set()
     for el in alak.edges():
         jel = el_jel(el)
-        if jel in latott or hany_lap.get(jel, 0) < 0:
+        if jel in latott or hany_lap.get(jel, 0) < kell:
             continue
         latott.add(jel)
         ki.append(el)
@@ -231,7 +230,7 @@ def valodi_elek(alak):
 
 def lepes_adat(azon, nev, fuggveny, alak, elozo_elek, elozo_lapok):
     sorok, elso = inspect.getsourcelines(fuggveny)
-    csucsok, indexek, lapok, uj_lapok, lap_jelek = [], [], [], [], set()
+    csucsok, indexek, lapok, uj_lapok, lap_jelek = [], [], [], [], []
     for lap in alak.faces():
         pontok, haromszogek = lap.tessellate(HALO_TURES, HALO_SZOG)
         eltolas = len(csucsok) // 3
@@ -240,14 +239,14 @@ def lepes_adat(azon, nev, fuggveny, alak, elozo_elek, elozo_lapok):
         for h in haromszogek:
             indexek.extend(eltolas + i for i in h)
         jel = lap_jel(lap)
-        lap_jelek.add(jel)
+        lap_jelek.append(jel)
         if jel not in elozo_lapok:
             uj_lapok.append(len(lapok))
         lapok.append(len(indexek))          # a lap utolsó indexe utáni hely
-    elek_ki, uj_elek, el_jelek = [], [], set()
+    elek_ki, uj_elek, el_jelek = [], [], []
     for el in valodi_elek(alak):
         jel = el_jel(el)
-        el_jelek.add(jel)
+        el_jelek.append(jel)
         if jel not in elozo_elek:
             uj_elek.append(len(elek_ki))
         elek_ki.append([k for p in el_pontok(el) for k in kerek(p)])
@@ -256,6 +255,13 @@ def lepes_adat(azon, nev, fuggveny, alak, elozo_elek, elozo_lapok):
         "sorok": [elso, elso + len(sorok) - 1],
         "v": csucsok, "i": indexek, "lapok": lapok, "uj_lapok": uj_lapok,
         "elek": elek_ki, "uj_elek": uj_elek,
+        # az előző lépés lapjai és élei közül azok, amelyek ebben a lépésben megszűntek
+        "torolt_lapok": [n for n, j in enumerate(elozo_lapok) if j not in set(lap_jelek)],
+        "torolt_elek": [n for n, j in enumerate(elozo_elek) if j not in set(el_jelek)],
+        # lépésenkénti ellenőrzés: érvényes-e az alak, és mekkora
+        "ervenyes": bool(alak.is_valid),
+        "terfogat": round(alak.volume, 1) if alak.volume > 0 else None,
+        "terulet": round(alak.area, 1),
         "haromszog": len(indexek) // 3,
     }, el_jelek, lap_jelek
 
@@ -302,11 +308,21 @@ def meretek():
         {"nezet": "elol", "tipus": "mutato", "a": [AGY_D / 2 + 1.2, -m + LAP_V + 1.2], "b": [f - 8, -m + LAP_V + 16], "szoveg": f"R{TO_R:g}"},
         {"nezet": "felul", "tipus": "hossz", "a": [-FURAT_D / 2, 0], "b": [FURAT_D / 2, 0], "tav": 0, "szoveg": f"Ø{FURAT_D:g}"},
         {"nezet": "felul", "tipus": "mutato", "a": [c + CSAVAR_D / 2 * 0.707, c + CSAVAR_D / 2 * 0.707], "b": [f + 10, f + 8], "szoveg": f"{CSAVAR_DB}× Ø{CSAVAR_D:g}"},
-        {"nezet": "felul", "tipus": "mutato", "a": [-c * 0.72, c * 0.72], "b": [-f - 10, f + 8], "szoveg": f"Ø{OSZTOKOR_D:g} osztókör"},
+        {"nezet": "felul", "tipus": "mutato", "a": [-OSZTOKOR_D / 2 * 0.5, OSZTOKOR_D / 2 * 0.866], "b": [-f - 10, f + 8], "szoveg": f"Ø{OSZTOKOR_D:g}"},
         {"nezet": "felul", "tipus": "mutato", "a": [f - SAROK_R * 0.293, -f + SAROK_R * 0.293], "b": [f + 10, -f - 8], "szoveg": f"R{SAROK_R:g}"},
         {"nezet": "oldal", "tipus": "mutato", "a": [FURAT_D / 2 + 0.5, m - 0.5], "b": [f - 6, m + 10], "szoveg": f"{LETORES:g}×45°"},
         {"nezet": "oldal", "tipus": "hossz", "a": [f, -m + LAP_V], "b": [f, m], "tav": 14, "szoveg": f"{AGY_M:g}"},
     ]
+
+
+def segedvonalak():
+    """Az osztókör a felülnézeten: nem él, csak szerkesztővonal."""
+    r = OSZTOKOR_D / 2
+    kor = []
+    for i in range(97):
+        szog = 2 * math.pi * i / 96
+        kor.extend([round(r * math.cos(szog), 2), round(r * math.sin(szog), 2)])
+    return {"felul": [kor]}
 
 
 # ---- futtatás -------------------------------------------------------------
@@ -341,7 +357,7 @@ def main():
         bejegyzes["megbukott"] = [k["id"] for k in eredmeny if not k["megfelel"]]
         bejegyzes["eredmeny"] = "megfelelt" if not bejegyzes["megbukott"] else "megbukott"
 
-        lepesek, elozo_elek, elozo_lapok = [], set(), set()
+        lepesek, elozo_elek, elozo_lapok = [], [], []
         for azon, nev, fuggveny, alak in alakok:
             lepes, elozo_elek, elozo_lapok = lepes_adat(azon, nev, fuggveny, alak, elozo_elek, elozo_lapok)
             lepesek.append(lepes)
@@ -351,6 +367,7 @@ def main():
         ki("kapuk.json", {"futas": bejegyzes["futas"], "ido": bejegyzes["ido"], "kapuk": eredmeny})
         ki("rajz.json", {"vetites": "európai (első térnegyedes)",
                          "nezetek": {n: nezet_adat(test, *v) for n, v in NEZETEK.items()},
+                         "segedvonalak": segedvonalak(),
                          "meretek": meretek()})
         for k in eredmeny:
             print("OK  " if k["megfelel"] else "HIBA", k["nev"], "| mért:", k["mert"], "| elvárt:", k["elvart"])
