@@ -16,12 +16,31 @@ A repó statikus HTML; a GitHub Pages közvetlenül ezt szolgálja ki. Helyi kip
 - `assets/ait.css`, `assets/tananyag.*` — a tananyagoldalak közös kerete (a nyitóoldal nem használja).
 - A tervezési források (arculat, tokenek, tokenizáló, jelgenerátor) a Claude Design-projektben vannak: `C:\dev\oktatóanyagorrasoki-tananyagok-claude-codei-tananyagok\`.
 
+## Így rajzol egy AI alkatrészt (`/igy-rajzol-az-ai/`)
+
+Görgetésre épülő 3D-bemutató: egy mondatos kérésből hat CAD-művelettel alkatrész, kapukkal ellenőrizve, a végén három nézetes rajz. Ez az egyetlen gépészeti tárgyú anyag (lásd az arculati szabályoknál a kivételt).
+
+- `index.html` — a tíz jelenet valódi HTML-lista (`#lepesek`), jelenetenként állóképpel; szkript vagy WebGL nélkül ez látszik. `oldal.css` — csak tokenek; az élő színpadot a `html.gy-elo` osztály kapcsolja be. `oldal.js` — görgetésfigyelő és a three.js jelenet.
+- `forras/csapagyhaz.py` — az AI-ügynök által írt program (build123d), műveletenként egy függvény; `forras/OLVASSEL.md` a futtatás. A Python-környezet nincs a repóban.
+- `adat/` — a program kimenete: `lepesek.json` (háló, élek, új és megszűnt elemek, a művelet sorai), `kapuk.json`, `rajz.json`, `naplo.json`. Kézzel nem szerkesztjük; a program írja, a naplót csak hozzáfűzi.
+- `allokepek/j0…j9.jpg` és `poszter-v1.jpg` — fej nélküli böngészővel készülnek a `?kep=1&p=…` hivatkozásból (a képernyőkép a dokumentum tetejétől indul, a nézetablak 96 px-lel alacsonyabb az ablaknál).
+
+Szabályok:
+
+- **A kép a görgetési arány tiszta függvénye:** `render(p)`, időre futó átmenet nélkül. Teszthez `window.__jelenet(p)` (rögzít), `window.__jelenet(null)` (visszaadja a görgetésnek), `window.__allapot()`.
+- **Egy jelenet, egy változás.** A kamera csak jelenetváltáskor mozdul (`ALLAS`), a jelenet első harmadában.
+- **A görgő és az ujj az oldalt görgeti:** a vászon a záró jelenet második feléig nem kap mutatóeseményt (`touch-action: pan-y`); forgatni csak ott lehet. Nincs scroll-snap, nincs görgetés-eltérítés.
+- **Rajzolás** csak ha `p` változott, képkockánként egyszer, és csak amíg a színpad látszik és a lap előtérben van. Képpontarány legfeljebb 2, utófeldolgozás nincs.
+- **A kód az igazi:** a kódpanel a `csapagyhaz.py` sorait tölti be a `lepesek.json` sortartománya szerint; a kapuk, a napló és a rajz az `adat/` fájljaiból jön. Számot vagy kódsort kézzel beírni tilos. Ha a program változik, futtasd újra, és készíts új állóképeket.
+- **Őszinteség:** az oldal kimondja, hogy a programot AI-ügynök írta a kérésből, hogy a geometria CAD-magból jön, hogy a lépések közti átmenet szemléltető, és mit hagyott nyitva a kérés. A könyvtár neve csak a forrásjegyzékben és a letölthető kódban szerepel, a szövegben „CAD-mag” és „Python CAD-könyvtár”.
+- `prefers-reduced-motion` esetén jelenetenként a végállapot látszik, kameraút nélkül.
+
 ## Új anyag felvétele
 
 1. `index.html` → `#route`: új `<li data-view="..." data-say="...">` (szám, cím, egysoros leírás). Ha még nem érhető el: `class="soon"`, link helyett `div.soon-box`, és a leírás végén „hamarosan”.
 2. `assets/nyito/scene.js` → `VIEWS`: új nézet `{ pos, tgt, lit: [régiók] }`. Régiók: `tokens`, `embed`, `stream`, `attn`, `mlp`, `out`, `top`, `docs`; `"all"` = minden. `warn: true` borostyán kiemelés, `wire: true` csak élek.
 3. `index.html` → `.grid7`: új elem jellel (SVG), számmal, címmel, egy mondattal és tényekkel. Új jelet a design-projekt `tools/glyphs.py` stílusában rajzolj (izometrikus, üveg + arany, tokenszínekkel).
-4. Ha változik a darabszám, igazítsd a rácsot (`.grid7` oszlopai).
+4. Ha változik a darabszám, igazítsd a rácsot (`.grid7` oszlopai; most 8 elem: 2, 4, majd 1240 px-től 8 oszlop). A rácsban és az útvonalban rövid cím kell, mert 8 oszlopnál egy hasáb kb. 154 px.
 
 ## Kereshetőség (SEO)
 

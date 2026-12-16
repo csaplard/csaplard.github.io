@@ -211,7 +211,8 @@ export function mountModel(host, opts = {}) {
     fail:  { pos: [-12, 11.5, 15], tgt: [0, 7.2, 0], lit: ["out", "top"], warn: true },
     atlas: { pos: [9, 6, 18], tgt: [0, 4.2, 0], lit: ["tokens", "top", "out"] },
     py:    { pos: [12, 8, 15], tgt: [0, 4.8, 0], lit: "all", wire: true },
-    rag:   { pos: [-13, 6, 15], tgt: [-1.8, 2.2, 0], lit: ["docs", "tokens", "embed"] }
+    rag:   { pos: [-13, 6, 15], tgt: [-1.8, 2.2, 0], lit: ["docs", "tokens", "embed"] },
+    cad:   { pos: [13, 9, 16], tgt: [0, 4.6, 0], lit: ["tokens", "out"] }
   };
   // keskenyebb asztali kijelzőn (1280–1480 px) kicsit távolabbról nézünk, hogy a modell a szövegoszlopok közé férjen
   // az elrendezés határait az ablakszélességhez mérjük, mint a CSS (a tároló a görgetősáv miatt keskenyebb)

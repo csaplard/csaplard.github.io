@@ -13,6 +13,7 @@ https://ailessons.hu/
 | `/rag-labor/` | RAG-labor — 10 lépés, letölthető kód (`labor/`, `labor.zip`) |
 | `/ai-atlasz/` | AI Atlasz — 18 fejezet, interaktív eszközök |
 | `/transformer-3d/` | 3D Transformer — videó és ábrák |
+| `/igy-rajzol-az-ai/` | Így rajzol egy AI alkatrészt — görgetésre épülő 3D-bemutató, 10 jelenet, letölthető kód (`forras/`) |
 | `/mi-valtozott/` | havi összefoglaló (útmutató: `mi-valtozott/OLVASSEL.md`) |
 | `/az-oldalrol/` | szerző, módszertan, AI-használat, hibajelzés, verzió (v1.1) |
 | `/stilus/` | belső komponenskészlet (noindex) |
