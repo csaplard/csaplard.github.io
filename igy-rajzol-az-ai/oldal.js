@@ -312,7 +312,7 @@ async function indul() {
       }
     }
     // rajzsík
-    const sikLat = j === 0 ? sima(szakasz(t, 0.1, 0.7)) : j === 1 ? 1 : j === 2 ? 1 - sima(szakasz(u, 0, 0.5)) : 0;
+    const sikLat = j === 0 ? lerp(0.45, 1, sima(szakasz(t, 0, 0.6))) : j === 1 ? 1 : j === 2 ? 1 - sima(szakasz(u, 0, 0.5)) : 0;
     sik.visible = sikLat > 0;
     sikLap.material.opacity = 0.1 * sikLat; sikSzel.material.opacity = sikLat;
 
