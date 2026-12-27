@@ -145,7 +145,7 @@ if ("IntersectionObserver" in window) {
 const route = $("#route"), arcSvg = $("#route-arc");
 function layoutArc() {
   const items = $$("li", route); if (!items.length) return;
-  const H = route.clientHeight, R = Math.max(H * 0.95, 420), cy = H / 2, desk = innerWidth >= 1280;
+  const H = route.clientHeight, R = Math.max(H * 1.3, 420), cy = H / 2, desk = innerWidth >= 1280;
   let d = "";
   for (let y = 0; y <= H; y += 6) { const x = R - Math.sqrt(Math.max(0, R * R - (y - cy) * (y - cy))); d += (y ? "L" : "M") + (x + 12).toFixed(1) + " " + y; }
   arcSvg.setAttribute("viewBox", `0 0 120 ${H}`); arcSvg.style.height = H + "px";

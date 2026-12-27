@@ -43,7 +43,7 @@ Szabályok:
 1. `index.html` → `#route`: új `<li data-view="..." data-say="...">` (szám, cím, egysoros leírás). Ha még nem érhető el: `class="soon"`, link helyett `div.soon-box`, és a leírás végén „hamarosan”.
 2. `assets/nyito/scene.js` → `VIEWS`: új nézet `{ pos, tgt, lit: [régiók] }`. Régiók: `tokens`, `embed`, `stream`, `attn`, `mlp`, `out`, `top`, `docs`; `"all"` = minden. `warn: true` borostyán kiemelés, `wire: true` csak élek.
 3. `index.html` → `.grid7`: új elem jellel (SVG), számmal, címmel, egy mondattal és tényekkel. Új jelet a design-projekt `tools/glyphs.py` stílusában rajzolj (izometrikus, üveg + arany, tokenszínekkel).
-4. Ha változik a darabszám, igazítsd a rácsot (`.grid7` oszlopai; most 8 elem: 2, 4, majd 1240 px-től 8 oszlop). A rácsban és az útvonalban rövid cím kell, mert 8 oszlopnál egy hasáb kb. 154 px.
+4. Ha változik a darabszám, igazítsd a rácsot (`.grid7` oszlopai; most 9 elem: 2, 3, majd 1240 px-től 9 oszlop). A rácsban és az útvonalban rövid cím kell, mert 9 oszlopnál egy hasáb kb. 130–140 px.
 
 ## Kereshetőség (SEO)
 

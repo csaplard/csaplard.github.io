@@ -1,0 +1,782 @@
+<!doctype html>
+<!--
+  A modelltől az ágensig: harness, kontextus, workflow, ellenőrzés
+  © 2026 Csaplár Dániel · CC BY-NC-SA 4.0
+  https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu
+-->
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ágensek: a modelltől az ágensig · AI-tananyagok</title>
+<meta name="description" content="Hogyan lesz egy szöveget író modellből önállóan dolgozó ágens? Harness, kontextus, alágensek, workflow, ellenőrzés és ultracode: öt szint, három mélységben, kipróbálható kísérletekkel és szintzáró kvízekkel.">
+<meta name="author" content="Csaplár Dániel">
+<link rel="canonical" href="https://ailessons.hu/agensek/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="hu_HU">
+<meta property="og:site_name" content="AI-tananyagok">
+<meta property="og:url" content="https://ailessons.hu/agensek/">
+<meta property="og:title" content="Ágensek: a modelltől az ágensig">
+<meta property="og:description" content="Hogyan lesz egy szöveget író modellből önállóan dolgozó ágens? Harness, kontextus, alágensek, workflow, ellenőrzés és ultracode: öt szint, három mélységben, kipróbálható kísérletekkel és szintzáró kvízekkel.">
+<meta property="og:image" content="https://ailessons.hu/assets/og-kep-v2.jpg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Az AI-tananyagok nyitóoldala: a cím mellett egy forgatható 3D transzformer-modell és a hét tananyag listája">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0c0e'/><path d='M5 10 C11 10 13 22 16 22 C19 22 21 10 27 10' fill='none' stroke='%23e8b44c' stroke-width='2.4' stroke-linecap='round'/><circle cx='16' cy='22' r='2.6' fill='%23ff8a7a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght,CRSV,SHRP@-12..0,100..900,0..1,0..100&family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&display=swap" rel="stylesheet">
+<script>var t=null;try{t=localStorage.getItem('ait-theme')}catch(e){}document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')</script>
+<link rel="stylesheet" href="/assets/ait.css">
+<link rel="stylesheet" href="/assets/tananyag.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Course",
+ "name": "A modelltől az ágensig",
+ "description": "Hogyan lesz egy szöveget író modellből önállóan dolgozó ágens? Harness, kontextus, alágensek, workflow, ellenőrzés és ultracode: öt szint, három mélységben, kipróbálható kísérletekkel és szintzáró kvízekkel.",
+ "url": "https://ailessons.hu/agensek/",
+ "inLanguage": "hu",
+ "isAccessibleForFree": true,
+ "educationalLevel": "középhaladó",
+ "provider": {
+  "@type": "Person",
+  "name": "Csaplár Dániel",
+  "url": "https://ailessons.hu/az-oldalrol/"
+ },
+ "author": {
+  "@type": "Person",
+  "name": "Csaplár Dániel",
+  "url": "https://ailessons.hu/az-oldalrol/"
+ },
+ "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+ "dateModified": "2026-12-27",
+ "timeRequired": "PT1H45M"
+}
+</script>
+<style>
+/* csak ennek az anyagnak a kísérletei */
+.ag-log{list-style:none;margin:0;padding:0!important;max-width:none!important;border-top:1px solid var(--line)}
+.ag-log li{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 14px;margin:0!important;padding:10px 0;border-bottom:1px solid var(--line);font:450 15px/1.5 var(--font-disp)}
+.ag-log b{font-weight:600;color:var(--ink-2)}
+.ag-log li[data-who="Modell"] b{color:var(--gold)}
+.ag-log li[data-who="Te"] b{color:var(--q)}
+@media (max-width:480px){.ag-log li{grid-template-columns:1fr}}
+.pill[hidden]{display:none}
+#dflow .tbl th,#dflow .tbl td{min-width:0;padding-right:8px}
+.refs li{scroll-margin-top:88px}
+.note.warn{background:var(--alert-wash)}
+.demo .msg{margin:14px 0 0}
+.demo .plotcap{margin:10px 0 0}
+.m-hero .validity{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px}
+.ag-w{fill:var(--gold)}.ag-c{fill:var(--v)}.ag-o{fill:var(--line-2)}
+#dctx .bar.low .tr i{background:var(--alert)}
+#dctx .bar{grid-template-columns:112px minmax(0,1fr) 52px}
+.ag-fig .ring{fill:none;stroke:var(--line-2);stroke-width:1.5}
+.ag-fig .loop{fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round}
+.ag-fig .tip{fill:var(--gold)}
+.ag-fig text{font:450 14px var(--font-disp);fill:var(--ink-2)}
+.ag-fig .big{font-size:19px;font-weight:560;fill:var(--ink)}
+</style>
+</head>
+<body data-material="agensek" data-store="ag_progress_v1" data-levels="5" data-need="2">
+<header class="top fixed">
+  <a class="brand" href="/">AI-tananyagok</a>
+  <nav aria-label="Anyagon belüli navigáció"><a class="wide" href="#szintek">Szintek</a><a href="#glosszarium">Glosszárium</a><a class="wide" href="#irodalom">Irodalom</a></nav>
+  <button class="theme" type="button" data-theme-toggle aria-label="Színtéma váltása"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+</header>
+
+<main class="page-top">
+<div class="lesson-wrap">
+  <a class="crumb" href="/">Vissza az AI-tananyagokhoz</a>
+
+  <section class="m-hero" aria-label="Bevezető">
+    <div>
+      <h1>A modelltől az ágensig</h1>
+      <p class="lede">Egy nyelvi modell csak szöveget ír. Mitől lesz belőle olyan rendszer, amely utánanéz, dönt és elvégzi a feladatot?</p>
+      <p class="facts">5 szint · kb. 1 óra 45 perc · középhaladó · 20 forrás. Minden szint három mélységben olvasható, és kvízzel zárul: a következő szint 3-ból 2 helyes válasszal nyílik meg.</p>
+      <div class="validity"><span class="valid">Érvényes: 2026. december</span><span class="ui dim">Felülvizsgálandó: 2027. március</span></div>
+      <a class="start" href="#bevezetes">Kezdés a bevezetővel →</a>
+    </div>
+    <figure class="hero-fig">
+      <svg class="ag-fig" viewBox="0 0 400 330" role="img" aria-label="Középen a modell, körülötte a keretprogram. A keretprogram köti össze a modellt az eszközökkel, az engedélyekkel, a memóriával és a megállási feltétellel; a kettő között ciklus fut">
+        <circle class="ring" cx="200" cy="165" r="122"/>
+        <path class="loop" d="M146 139 A60 60 0 0 1 254 139"/><path class="tip" d="M260 151 L246 141 L261 134 Z"/>
+        <path class="loop" d="M254 191 A60 60 0 0 1 146 191"/><path class="tip" d="M140 179 L154 189 L139 196 Z"/>
+        <text class="big" x="200" y="171" text-anchor="middle">modell</text>
+        <text x="200" y="92" text-anchor="middle">kérés</text><text x="200" y="247" text-anchor="middle">eredmény</text>
+        <text class="big" x="200" y="28" text-anchor="middle">keretprogram</text>
+        <text x="66" y="98" text-anchor="end">eszközök</text><text x="334" y="98">engedély</text>
+        <text x="66" y="242" text-anchor="end">memória</text><text x="334" y="242">megállás</text>
+      </svg>
+      <figcaption>A modell kér, a keretprogram végrehajt, az eredmény visszakerül a modellhez. Ez a kör teszi ágenssé a rendszert.</figcaption>
+    </figure>
+  </section>
+
+  <section class="overview" id="szintek" aria-labelledby="h-szintek">
+    <div>
+      <h2 id="h-szintek">Öt szint, egy ciklustól a sok ágensig</h2>
+      <p>Az első két szint egyetlen ágensből indul ki: mi veszi körül a modellt, mit lát egyszerre, és mikor adjon át egy részfeladatot egy alágensnek. A harmadik és a negyedik arról, hogyan szervezz több lépést és több ágenst. Az ötödik egy konkrét beállításon mutatja meg, mi történik, ha a szervezést is a rendszerre bízod.</p>
+      <ol class="lvl-index">
+        <li data-level="1"><a href="#szint-1"><span class="n">1</span><span class="t">Harness: a program a modell körül</span><span class="st"></span></a></li>
+        <li data-level="2"><a href="#szint-2"><span class="n">2</span><span class="t">Kontextus és alágensek</span><span class="st"></span></a></li>
+        <li data-level="3"><a href="#szint-3"><span class="n">3</span><span class="t">Workflow vagy ágens?</span><span class="st"></span></a></li>
+        <li data-level="4"><a href="#szint-4"><span class="n">4</span><span class="t">Ellenőrző ágensek</span><span class="st"></span></a></li>
+        <li data-level="5"><a href="#szint-5"><span class="n">5</span><span class="t">Ultracode: amikor a rendszer osztja ki a munkát</span><span class="st"></span></a></li>
+      </ol>
+    </div>
+    <div>
+      <div class="layers" data-total="5" data-done="0"><svg viewBox="0 0 140 200" aria-hidden="true"></svg><div><div class="count"><span data-count>0</span><span> / 5</span></div><p>Minden teljesített szint egy réteg. A haladásod csak ebben a böngészőben tárolódik.</p></div></div>
+      <div class="tools"><button class="pill" type="button" data-unlock-all>Minden szint feloldása</button><button class="pill" type="button" data-reset>Haladás törlése</button></div>
+      <p class="tools-note" data-unlocked-note hidden>Minden szint fel van oldva áttekintéshez. A kvízeredményeid megmaradnak.</p>
+    </div>
+  </section>
+
+  <div class="lesson-col">
+
+<section class="intro-sec" id="bevezetes" aria-labelledby="h-bev">
+  <h2 id="h-bev">Bevezetés: ugyanaz a modell, más környezet</h2>
+  <div class="lvl-body">
+<p>Ugyanaz a nyelvi modell egy csevegőablakban kérdésekre válaszol, egy másik alkalmazásban leveleket rendez, egy harmadikban kódot ír és tesztel. A modell nem változott. Az változott, ami körülveszi: milyen eszközöket kap, mit lát, mit szabad neki, és ki dönti el, mikor van kész.</p>
+<p>Ez az anyag erről a környezetről szól. Nem kell hozzá programozói tudás, a „Gyakorlat” fülek kódrészletei nélkül is végigolvasható. Ha a modell belső működése érdekel, az <a href="/llm-oktatoanyag/">LLM-tananyaggal</a> érdemes kezdened.</p>
+<p>Négy szó végig elő fog kerülni:</p>
+<ul>
+<li><b>Modell:</b> a nyelvi modell, amely szöveget kap, és szöveget ad vissza.</li>
+<li><b>Harness (keretprogram):</b> a program a modell körül, amely végrehajt, engedélyez és számon tart.</li>
+<li><b>Ágens:</b> a kettő együtt, amikor a modell dönt a következő lépésről.</li>
+<li><b>Workflow:</b> előre megírt lépéssor, amelynek egyes lépéseit modell végezheti.</li>
+</ul>
+<p>A szakirodalom ezeket nem teljesen egységesen használja. Itt azt a felosztást követjük, amely az ágenst és a workflow-t aszerint különíti el, hogy a modell vagy a kód irányítja-e a lépéseket. <a class="ref" href="#ref-4">[4]</a> A harness szót a modellt körülvevő, eszközöket és kontextust kezelő rétegre használjuk. <a class="ref" href="#ref-5">[5]</a></p>
+  </div>
+</section>
+
+<section class="level" id="szint-1" data-level="1" aria-labelledby="h-1">
+  <header class="lvl">
+    <div class="numeral" aria-hidden="true">1</div>
+    <div>
+      <p class="lvl-meta">1. szint az 5-ből · kb. 25 perc · három mélységben · szintzáró kvíz</p>
+      <h2 id="h-1">Harness: a program a modell körül</h2>
+      <p class="lvl-goal"><b>Cél:</b>megérteni, mit csinál a modell, mit csinál a körülötte futó program, és melyik ponton szólhat bele az ember.</p>
+      <p class="lock" hidden><span class="lock-text"></span></p>
+    </div>
+  </header>
+  <div class="lvl-body">
+    <p class="lead-p">Egy nyelvi modell önmagában csak szöveget ír. Nem nyit meg fájlt, nem küld levelet, és nem emlékszik a tegnapi beszélgetésre. Ha mégis ilyesmit tapasztalsz, azt a köré épített program végzi.</p>
+    <div class="depth">
+      <div role="tablist" aria-label="Mélység">
+        <button role="tab" id="t-1a" aria-controls="p-1a" aria-selected="true"><b>Egyszerűen</b><span>mi történik</span></button>
+        <button role="tab" id="t-1b" aria-controls="p-1b" aria-selected="false" tabindex="-1"><b>Gyakorlat</b><span>kóddal, számokkal</span></button>
+        <button role="tab" id="t-1c" aria-controls="p-1c" aria-selected="false" tabindex="-1"><b>Kutatói szint</b><span>forrásokkal</span></button>
+      </div>
+      <div role="tabpanel" id="p-1a" aria-labelledby="t-1a">
+<p>Képzelj el egy cukrászdát, ahol az ügyfélszolgálaton egy nagyon ügyes segítő dolgozik, de egy zárt szobában ül. Az ajtó alatt becsúsztatott papírcetliket kap, és cetliken válaszol. Ha azt írja: „nézd meg a 218-as rendelést”, valakinek odakint meg kell néznie, és vissza kell csúsztatnia az eredményt.</p>
+<p>A bezárt segítő a <b>modell</b>. Aki odakint a cetliket olvassa, a kéréseket végrehajtja, és eldönti, mit szabad, az a <b>harness</b>, magyarul itt keretprogram. A kettő együtt az <b>ágens</b>: a modell javasol egy lépést, a keretprogram végrehajtja, az eredmény visszakerül a modellhez, és ez addig ismétlődik, amíg a feladat kész, vagy valami megállítja.</p>
+<p>A keretprogram dolga jellemzően ez a négy:</p>
+<ul>
+<li><b>Eszközök.</b> Megmondja a modellnek, mit kérhet (keresés, naptár, levélküldés), és a kérést ténylegesen lefuttatja.</li>
+<li><b>Engedélyek.</b> Eldönti, mi mehet magától, és mihez kell emberi jóváhagyás.</li>
+<li><b>Kontextus és memória.</b> Összeállítja, mit lásson a modell a következő lépésnél.</li>
+<li><b>Megállás.</b> Lépésszám-, idő- vagy költségkorlátot tart, hogy a kör ne fusson a végtelenségig.</li>
+</ul>
+<div class="demo" id="dloop">
+  <h4>Kísérlet: egy ágens futása lépésről lépésre</h4>
+  <p class="hint">Egy vevő a csütörtöki tortarendelését szombatra tenné át. Kattints végig a folyamaton, és figyeld, ki cselekszik éppen. Az engedélykérésnél te döntesz.</p>
+  <div role="log" aria-label="Az ágens futásának naplója"><ol class="ag-log" id="loopLog"></ol></div>
+  <div class="row"><button class="pill" type="button" id="loopNext">Következő lépés</button><button class="pill" type="button" id="loopYes" hidden>Engedélyezem</button><button class="pill" type="button" id="loopNo" hidden>Elutasítom</button><button class="pill" type="button" id="loopReset">Elölről</button></div>
+  <div class="readout"><div>Modellhívások<b id="loopCalls">0</b></div><div>Lefutott eszközök<b id="loopTools">0</b></div><div>A kontextus mérete<b id="loopCtx">0 token</b></div></div>
+  <p class="msg" id="loopMsg" role="status"></p>
+  <p class="plotcap">Kitalált példa, a tokenszámok szemléltető értékek. A token szövegdarabka, gyakran egy szó vagy szórészlet: ebben mérjük a szöveg hosszát. Egy valódi rendszer más sorrendben és más eszközökkel is eljuthat ugyanoda.</p>
+</div>
+<div class="note"><b>Amit ebből érdemes elvinni:</b> a „kész, átírtam” mondat önmagában nem bizonyíték. Az számít, hogy a keretprogram naplójában ott van-e a lefutott művelet és annak eredménye.</div>
+      </div>
+      <div role="tabpanel" id="p-1b" aria-labelledby="t-1b" hidden>
+<p>Az ágens magja meglepően rövid. Egy ciklus, amely meghívja a modellt, megnézi, kért-e eszközt, lefuttatja, és az eredményt hozzáfűzi a beszélgetéshez. Egy sokat idézett gyakorlati útmutató is így írja le: az ágens jellemzően nyelvi modell, amely a környezet visszajelzései alapján, ciklusban használ eszközöket. <a class="ref" href="#ref-4">[4]</a></p>
+<pre class="py" data-name="a ciklus magja">def agens(feladat, eszkozok, max_lepes=12):
+    uzenetek = [{"szerep": "felhasznalo", "tartalom": feladat}]
+
+    for lepes in range(max_lepes):             # megállási korlát
+        valasz = modell(uzenetek, eszkozok)    # a modell CSAK javasol
+        uzenetek.append(valasz)
+
+        if not valasz["eszkozhivasok"]:        # nem kért eszközt: végzett
+            return valasz["tartalom"]
+
+        for hivas in valasz["eszkozhivasok"]:
+            if hivas["nev"] not in eszkozok:
+                eredmeny = "HIBA: nincs ilyen eszköz"
+            elif veszelyes(hivas) and not ember_jovahagyja(hivas):
+                eredmeny = "ELUTASÍTVA: a felhasználó nem engedte"
+            else:
+                eredmeny = lefuttat(hivas)     # itt történik valami
+            uzenetek.append({"szerep": "eszkoz",
+                             "hivas": hivas["id"],
+                             "tartalom": eredmeny})
+
+    return "Leálltam: elfogyott a lépéskeret."</pre>
+<p>Három részlet, amin a gyakorlatban sok múlik:</p>
+<ul>
+<li><b>Az elutasítás is eredmény.</b> A modell megkapja, hogy mit nem szabad, és másik utat kereshet. Ha csak csendben kihagyod a lépést, a modell azt hiheti, hogy sikerült.</li>
+<li><b>A hibaüzenet a modellnek is szól.</b> „HIBA: a dátum formátuma ÉÉÉÉ-HH-NN” után a következő próbálkozás jó eséllyel sikerül. „Error 400” után sokkal kevésbé.</li>
+<li><b>Az engedélyt a kód kényszeríti ki.</b> A promptba írt „ne küldj levelet jóváhagyás nélkül” kérés; a fenti <code>elif</code> ág viszont feltétel, amelyet a modell nem tud megkerülni.</li>
+</ul>
+<div class="tbl"><table><thead><tr><th scope="col">Művelet</th><th scope="col">Visszafordítható?</th><th scope="col">Ésszerű alapbeállítás</th></tr></thead><tbody><tr><td>Rendelés megnézése</td><td>nem változtat semmin</td><td>mehet magától</td></tr><tr><td>Levélvázlat készítése</td><td>igen, törölhető</td><td>mehet magától, naplózva</td></tr><tr><td>Rendelés dátumának átírása</td><td>igen, de a vevőt érinti</td><td>jóváhagyással</td></tr><tr><td>Levél elküldése, visszatérítés</td><td>nem</td><td>mindig jóváhagyással</td></tr></tbody></table></div>
+<p>Az eszközhívás részleteit, a paraméterek leírásától a hibakezelésig, a <a href="/rag-labor/#szint-9">RAG-labor 9. lépése</a> mutatja be.</p>
+      </div>
+      <div role="tabpanel" id="p-1c" aria-labelledby="t-1c" hidden>
+<p>A „gondolkodás és cselekvés felváltva” mintát a ReAct-tanulmány (2022) tette ismertté: a modell gondolatmenetet és feladatspecifikus lépést is ír, egymást váltva, a lépés eredménye pedig visszahat a következő gondolatra. Két interaktív döntési teszten 34, illetve 10 százalékponttal előzte meg az utánzásos és megerősítéses tanulással készült módszereket. <a class="ref" href="#ref-1">[1]</a> A Toolformer más utat járt be: ott maga a modell tanulta meg, saját maga által előállított példákból, hogy mikor és milyen eszközt hívjon. <a class="ref" href="#ref-2">[2]</a></p>
+<p>Hogy a keretprogram mennyit számít, arra a SWE-agent munka ad jó példát. A szerzők azt vizsgálták, hogyan hat a modellnek adott kezelőfelület a teljesítményre, és azt találták, hogy a modell számára tervezett parancsok érdemben javítják a szoftveres feladatok megoldását. <a class="ref" href="#ref-3">[3]</a> Ezért félrevezető két ágenst pusztán a bennük futó modell alapján összehasonlítani: a mért eredmény a modell és a keretprogram közös teljesítménye.</p>
+<p>A megbízhatóság külön kérdés. A τ-bench ügyfélszolgálati feladatain az akkori (2024-es) legjobb eszközhívó modellek a feladatok kevesebb mint felét oldották meg, és ha ugyanazt a feladatot nyolcszor kellett hibátlanul teljesíteni, a kiskereskedelmi részben az arány 25% alá esett. <a class="ref" href="#ref-17">[17]</a> A konkrét számok azóta elavultak, a mérési ötlet nem: egyetlen sikeres futás keveset mond arról, hogy a rendszer <em>mindig</em> megcsinálja-e.</p>
+<p>A keretprogram biztonsági szerepe is mérhető. Az AgentDojo 97 életszerű feladaton és 629 biztonsági teszteseten vizsgálja, mi történik, ha egy eszköz által visszaadott szövegben támadó utasítás van. <a class="ref" href="#ref-18">[18]</a> A jelenség hátterét és a védekezést a <a href="/hibamodok/#szint-6">Hibamódok 6. szintje</a> tárgyalja.</p>
+      </div>
+    </div>
+    <div class="quiz" data-level="1"></div>
+  </div>
+</section>
+
+<section class="level" id="szint-2" data-level="2" aria-labelledby="h-2">
+  <header class="lvl">
+    <div class="numeral" aria-hidden="true">2</div>
+    <div>
+      <p class="lvl-meta">2. szint az 5-ből · kb. 20 perc · három mélységben · szintzáró kvíz</p>
+      <h2 id="h-2">Kontextus és alágensek</h2>
+      <p class="lvl-goal"><b>Cél:</b>megérteni, mi fér a modell elé, mi vész el egy hosszú munkában, és mikor segít egy friss kontextussal induló alágens.</p>
+      <p class="lock" hidden><span class="lock-text"></span></p>
+    </div>
+  </header>
+  <div class="lvl-body">
+    <p class="lead-p">A modell minden lépésnél csak azt látja, ami éppen előtte van. Egy hosszú feladatnál ezért az egyik legfontosabb döntés, hogy mi maradjon az asztalon.</p>
+    <div class="depth">
+      <div role="tablist" aria-label="Mélység">
+        <button role="tab" id="t-2a" aria-controls="p-2a" aria-selected="true"><b>Egyszerűen</b><span>mi történik</span></button>
+        <button role="tab" id="t-2b" aria-controls="p-2b" aria-selected="false" tabindex="-1"><b>Gyakorlat</b><span>kóddal, számokkal</span></button>
+        <button role="tab" id="t-2c" aria-controls="p-2c" aria-selected="false" tabindex="-1"><b>Kutatói szint</b><span>forrásokkal</span></button>
+      </div>
+      <div role="tabpanel" id="p-2a" aria-labelledby="t-2a">
+<p>A <b>kontextus</b> az a szöveg, amelyet a modell egy lépésnél megkap: az utasítások, a beszélgetés, az elolvasott dokumentumok és az eszközök válaszai. Olyan, mint egy íróasztal. Véges, és minden új papír helyet foglal rajta.</p>
+<p>Amikor az asztal megtelik, a keretprogram gyakran <b>tömörít</b>: a régi részeket összefoglalóval helyettesíti. Ez jó megoldás, de van ára. A „vevő allergiás a mogyoróra” mondatból könnyen lesz „egyeztettünk a tortáról”. Ami az összefoglalóból kimaradt, azt a modell onnantól nem tudja, és azt sem, hogy hiányzik.</p>
+<p>Két dolog segít:</p>
+<ul>
+<li><b>Jegyzet az asztalon kívül.</b> A fontos döntéseket fájlba írjuk, és szükség esetén újra elolvassuk.</li>
+<li><b>Alágens.</b> A fő ágens megkér egy másikat: „Olvasd el a húsz vásárlói levelet, és írd meg három mondatban, mire panaszkodnak.” A húsz levél az alágens asztalán marad, a fő asztalra csak a három mondat kerül.</li>
+</ul>
+<p>Az alágens előnye és hátránya ugyanaz: üres asztallal indul. Nem zavarja a korábbi rendetlenség, de nem is tud semmit, amit nem mondtál el neki.</p>
+      </div>
+      <div role="tabpanel" id="p-2b" aria-labelledby="t-2b" hidden>
+<p>A kalkulátor azt az esetet mutatja, amikor az ágensnek sok levelet kell átnéznie. Az első esetben maga olvassa el őket, a másodikban levelenként egy alágens, amely rövid összefoglalót ad vissza.</p>
+<div class="demo" id="dctx">
+  <h4>Kísérlet: mi kerül a fő asztalra?</h4>
+  <p class="hint">Állítsd be, hány levelet kell feldolgozni, és milyen hosszúak. Figyeld, hogyan válik szét a fő kontextus mérete és az összes felhasznált token.</p>
+  <div class="ctrl"><div class="sv"><label for="cdocs">Levelek száma</label><output id="cdocsv" for="cdocs"></output></div><input type="range" id="cdocs" min="1" max="40" value="20"></div>
+  <div class="ctrl"><div class="sv"><label for="clen">Egy levél és melléklete (ezer token)</label><output id="clenv" for="clen"></output></div><input type="range" id="clen" min="1" max="12" value="6"></div>
+  <div class="bars">
+    <div class="bar" id="cb1"><span class="w">maga olvassa</span><span class="tr"><i id="cbar1"></i></span><span class="pc" id="cout1"></span></div>
+    <div class="bar best" id="cb2"><span class="w">alágensekkel</span><span class="tr"><i id="cbar2"></i></span><span class="pc" id="cout2"></span></div>
+  </div>
+  <p class="plotcap">A fő kontextus telítettsége egy 200 ezer tokenes ablakhoz képest.</p>
+  <div class="readout"><div>Összes token, ha maga olvassa<b id="ctot1"></b></div><div>Összes token alágensekkel<b id="ctot2"></b></div></div>
+  <p class="msg" id="cmsg" role="status"></p>
+  <p class="plotcap">Szemléltető modell: 10 ezer token kiindulás, alágensenként 3 ezer token utasítás, levelenként 300 token összefoglaló. Mindent egyszer számolunk; a valóságban a kontextus minden lépésnél újra a modell elé kerül, ezért a hosszú fő kontextus ennél is többe kerülhet.</p>
+</div>
+<p>A megtakarítás tehát nem ingyenes: a fő asztal tiszta marad, de az alágensek utasítása és összefoglalója többlettoken. Hogy a végén összesen több vagy kevesebb fogy-e, az attól is függ, hányszor kerül újra a modell elé a hosszú fő kontextus. Akkor éri meg, ha a nyers anyagra később már nincs szükség. <a class="ref" href="#ref-9">[9]</a></p>
+<p>Az alágens sikere a feladatleíráson múlik. Egy használható megbízásban benne van a cél, a kimenet formája, a használható források és a határ:</p>
+<pre class="py" data-name="megbízás egy alágensnek">rossz = "Nézd át a vásárlói leveleket."
+
+jo = """Cél: derítsd ki, miért kértek visszatérítést a vevők novemberben.
+Forrás: csak a levelek/2026-11 mappa.
+Kimenet: legfeljebb 5 ok, mindegyikhez darabszám és 1 fájlnév.
+Határ: ne válaszolj a vevőknek, és ne módosíts semmit.
+Ha egy levélből nem derül ki az ok, számold a NEM_TUDNI sorba."""</pre>
+<div class="note"><b>Ökölszabály.</b> Olvasni, keresni, összegyűjteni jól lehet alágenssel. Olyan munkát, ahol a részeknek stílusban és döntésekben is össze kell illeniük, óvatosan ossz szét.</div>
+      </div>
+      <div role="tabpanel" id="p-2c" aria-labelledby="t-2c" hidden>
+<p>A nagyobb ablak nem oldja meg magától a gondot. A „Lost in the Middle” kísérleteiben a modellek jellemzően akkor teljesítettek a legjobban, ha a szükséges információ a kontextus elején vagy végén volt, és számottevően romlottak, ha a közepén. <a class="ref" href="#ref-7">[7]</a> A mérés 2023-as modellekkel készült, az újabbaknál a hatás mértéke eltérhet. Egy 2025-ös gyakorlati összefoglaló „context rot” néven írja le, hogy a tokenszám növekedésével romlik a pontos felidézés, és a kontextust véges erőforrásként kezeli. <a class="ref" href="#ref-8">[8]</a> Részletesebben: <a href="/hibamodok/#szint-4">Hibamódok, 4. szint</a>.</p>
+<p>A tömörítés korlátairól is van gyakorlati beszámoló. Egy hosszan futó programozó ágensnél a tömörítés önmagában nem volt elég: az ágens túl sokat vállalt egyszerre, félkész állapotot hagyott maga után, vagy idő előtt késznek nyilvánította a munkát. A szerzőknél az segített, hogy a feladatlista és a haladási napló fájlban élt, és minden új munkamenet ezek elolvasásával indult. <a class="ref" href="#ref-6">[6]</a></p>
+<p>Hogy mikor érdemes szétosztani a munkát, abban az ilyen rendszereket építő szakemberek sem értenek egyet. Az egyik álláspont szerint minden lépés mögött kimondatlan döntések állnak, ezért a párhuzamosan dolgozó, egymást nem látó ágensek könnyen egymásnak ellentmondó részeket készítenek. <a class="ref" href="#ref-11">[11]</a> A másik, kutatási feladatokra épített rendszer éppen a külön kontextusokban látja az előnyt, de maga is hozzáteszi, hogy a sok függőséget tartalmazó vagy közös kontextust igénylő munkára ez kevésbé való. <a class="ref" href="#ref-10">[10]</a> A két állítás jól összefér: az olvasás könnyen osztható, az összehangolt írás nehezen.</p>
+      </div>
+    </div>
+    <div class="quiz" data-level="2"></div>
+  </div>
+</section>
+
+<section class="level" id="szint-3" data-level="3" aria-labelledby="h-3">
+  <header class="lvl">
+    <div class="numeral" aria-hidden="true">3</div>
+    <div>
+      <p class="lvl-meta">3. szint az 5-ből · kb. 25 perc · három mélységben · szintzáró kvíz</p>
+      <h2 id="h-3">Workflow vagy ágens?</h2>
+      <p class="lvl-goal"><b>Cél:</b>eldönteni, hogy a következő lépést a kódnak vagy a modellnek érdemes-e meghatároznia, és mit nyersz a párhuzamosítással.</p>
+      <p class="lock" hidden><span class="lock-text"></span></p>
+    </div>
+  </header>
+  <div class="lvl-body">
+    <p class="lead-p">A kettő közti különbség egyetlen kérdés: ki dönti el, mi legyen a következő lépés?</p>
+    <div class="depth">
+      <div role="tablist" aria-label="Mélység">
+        <button role="tab" id="t-3a" aria-controls="p-3a" aria-selected="true"><b>Egyszerűen</b><span>mi történik</span></button>
+        <button role="tab" id="t-3b" aria-controls="p-3b" aria-selected="false" tabindex="-1"><b>Gyakorlat</b><span>kóddal, számokkal</span></button>
+        <button role="tab" id="t-3c" aria-controls="p-3c" aria-selected="false" tabindex="-1"><b>Kutatói szint</b><span>forrásokkal</span></button>
+      </div>
+      <div role="tabpanel" id="p-3a" aria-labelledby="t-3a">
+<p>Egy <b>workflow</b> olyan, mint egy recept. Előre le van írva, mi után mi jön: olvasd el a levelet, sorold be, írj választ, ellenőrizd. Egy-egy lépést végezhet nyelvi modell, de a sorrendet a kód tartja kézben.</p>
+<p>Egy <b>ágens</b> inkább olyan, mint egy szakács, akinek azt mondod: „legyen vacsora hatra”. Megnézi a hűtőt, dönt, kóstol, változtat. A sorrend menet közben alakul ki. <a class="ref" href="#ref-4">[4]</a></p>
+<p>A recept kiszámíthatóbb, általában olcsóbb, és könnyebb ellenőrizni. A szakács olyankor is boldogul, amikor nem tudod előre, mi lesz a hűtőben. Ha a feladat lépéseit fel tudod sorolni, kezdd recepttel.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Feladat</th><th scope="col">Mi illik hozzá?</th><th scope="col">Miért?</th></tr></thead><tbody><tr><td>Beérkező levelek besorolása öt témába</td><td>egyetlen modellhívás</td><td>nincs mit lépésekre bontani</td></tr><tr><td>Heti hírlevél: vázlat, szöveg, fordítás</td><td>workflow</td><td>mindig ugyanaz a három lépés</td></tr><tr><td>„Miért esett vissza a kovászos kenyér forgalma?”</td><td>ágens</td><td>a következő kérdés az előző választól függ</td></tr></tbody></table></div>
+<p>A kettő keverhető is: egy workflow egyik lépése lehet ágens, és egy ágens is elindíthat egy workflow-t.</p>
+      </div>
+      <div role="tabpanel" id="p-3b" aria-labelledby="t-3b" hidden>
+<p>Ugyanazt a feladatot futtatjuk három módon: több termék leírását kell ellenőrizni, majd egy közös összefoglalót írni. <b>Sorban</b> egymás után, <b>párhuzamosan</b> több alágenssel, vagy párhuzamosan úgy, hogy minden eredményt egy külön ágens <b>ellenőriz</b>.</p>
+<div class="demo" id="dflow">
+  <h4>Kísérlet: idő, költség és hiba háromféle szervezéssel</h4>
+  <p class="hint">Változtasd a részfeladatok számát és azt, hogy hány futhat egyszerre. A sávok hossza az eltelt idő.</p>
+  <div class="ctrl"><div class="sv"><label for="fn">Részfeladatok száma</label><output id="fnv" for="fn"></output></div><input type="range" id="fn" min="1" max="12" value="6"></div>
+  <div class="ctrl"><div class="sv"><label for="fc">Egyszerre futó ágensek</label><output id="fcv" for="fc"></output></div><input type="range" id="fc" min="1" max="12" value="6"></div>
+  <svg class="plot" id="fplot" role="img" aria-label=""></svg>
+  <div class="legend"><span><i style="--c:var(--gold);--h:8px"></i>részfeladat</span><span><i style="--c:var(--v);--h:8px"></i>ellenőrzés</span><span><i style="--c:var(--line-2);--h:8px"></i>kiosztás és összefoglalás</span></div>
+  <div class="tbl"><table><thead><tr><th scope="col">Szervezés</th><th scope="col">Idő</th><th scope="col">Token</th><th scope="col">Várható hiba</th></tr></thead><tbody id="ftab"></tbody></table></div>
+  <p class="msg" id="fmsg" role="status"></p>
+  <p class="plotcap">Szemléltető modell, nem mérés. Egy részfeladat 40 mp és 10 ezer token, 10% eséllyel hibás; az ellenőrzés 30 mp és 6 ezer token, a hibák 70%-át fogja meg, és a megfogott hibát javítottnak vesszük. Alágensenként, az ellenőrzőknél is, 3 ezer token utasítás; a kiosztás 10 mp, az összefoglalás 20 mp és 4 ezer token.</p>
+</div>
+<p>Figyeld meg: a párhuzamosítás az <em>időt</em> csökkenti, a tokent nem. Az ellenőrzés a hibát csökkenti, de időbe és tokenbe kerül. Egyetlen részfeladatnál a szétosztás csak többletköltség.</p>
+<pre class="py" data-name="ugyanaz workflow-ként és ágensként"># Workflow: a sorrendet a KÓD tartja kézben
+def workflow(termekek):
+    talalatok = parhuzamosan(ellenoriz_leirast, termekek)
+    jok = [t for t in talalatok if masodik_velemeny(t)]
+    return osszefoglal(jok)
+
+# Ágens: a sorrendet a MODELL dönti el, a kód csak határt szab
+def agens_valtozat(termekek):
+    return agens(
+        feladat=f"Ellenőrizd a leírásokat, és foglald össze a hibákat: {termekek}",
+        eszkozok={"leiras_olvas": leiras_olvas, "keres": keres},
+        max_lepes=30)</pre>
+<p>Gyakori workflow-minták: <b>lánc</b> (egymásra épülő lépések), <b>elágazás</b> (a bemenet típusa szerint más út), <b>párhuzamos szakaszok</b> (független részek), <b>szavazás</b> (ugyanaz többször, független próbálkozással), <b>elosztó és munkások</b> (egy központi modell menet közben bontja részekre és osztja ki a feladatot) és <b>író–értékelő kör</b> (az egyik ír, a másik visszajelez). <a class="ref" href="#ref-4">[4]</a></p>
+      </div>
+      <div role="tabpanel" id="p-3c" aria-labelledby="t-3c" hidden>
+<p>A párhuzamosításnak van felső határa. Ha a munka <span class="m">p</span> része osztható szét, és <span class="m">c</span> ágens dolgozik egyszerre, a legnagyobb gyorsulás Amdahl ismert összefüggése szerint:</p>
+<p class="eq">S = <span class="frac"><span class="rm">1</span><span><span class="rm">(1 −</span> p<span class="rm">) +</span> p<span class="rm">/</span>c</span></span></p>
+<p>Ha a munka 80%-a osztható, végtelen sok ágenssel is legfeljebb ötszörös a gyorsulás. A képlet a kiosztás többletidejével nem számol, tehát a valóságban ennél kevesebb jön ki.</p>
+<p>A több ágens hasznáról gyakran idézett számok egy fejlesztőcég <em>saját, belső</em> méréséből származnak: kutatási feladatokon a többágenses rendszerük 90,2%-kal jobban teljesített, mint az egyágenses. Ugyanebben a beszámolóban az ágensek nagyjából négyszer, a többágenses rendszerek nagyjából tizenötször annyi tokent használtak, mint egy csevegés, és egy böngészési teszten a teljesítmény varianciájának (szórásnégyzetének) 80%-át már a felhasznált tokenmennyiség megmagyarázta. <a class="ref" href="#ref-10">[10]</a> Ebből nem következik, hogy a több ágens más feladaton is ennyivel jobb. Az viszont igen, hogy azonos tokenkerettel is érdemes összehasonlítani őket, mert a nyereség egy része valószínűleg egyszerűen a több munkából jön.</p>
+<p>A kudarcokat is rendszerezték. 150 lefutás szakértői elemzésével 14 hibamódot különítettek el három csoportban: hibás rendszertervezés, az ágensek közti félreértés és hiányos ellenőrzés. A rendszerezéssel aztán egy több mint 1600 lefutásos adatkészletet is felcímkéztek, nyelvi modell segítségével. A szerzők szerint a többágenses rendszerek nyeresége népszerű teszteken gyakran minimális. <a class="ref" href="#ref-12">[12]</a></p>
+<p>A gyakorlati ajánlás ezért óvatos: a legegyszerűbb megoldással kezdj, és csak akkor bonyolítsd, ha mérhetően javul az eredmény. <a class="ref" href="#ref-4">[4]</a></p>
+      </div>
+    </div>
+    <div class="quiz" data-level="3"></div>
+  </div>
+</section>
+
+<section class="level" id="szint-4" data-level="4" aria-labelledby="h-4">
+  <header class="lvl">
+    <div class="numeral" aria-hidden="true">4</div>
+    <div>
+      <p class="lvl-meta">4. szint az 5-ből · kb. 20 perc · három mélységben · szintzáró kvíz</p>
+      <h2 id="h-4">Ellenőrző ágensek</h2>
+      <p class="lvl-goal"><b>Cél:</b>megérteni, mikor talál hibát egy második ágens, és mikor viszi tovább ugyanazt a tévedést.</p>
+      <p class="lock" hidden><span class="lock-text"></span></p>
+    </div>
+  </header>
+  <div class="lvl-body">
+    <p class="lead-p">Kézenfekvő ötlet: ha az egyik ágens hibázhat, nézze át egy másik. Ez sokszor segít, de csak akkor, ha a másik tényleg mást lát.</p>
+    <div class="depth">
+      <div role="tablist" aria-label="Mélység">
+        <button role="tab" id="t-4a" aria-controls="p-4a" aria-selected="true"><b>Egyszerűen</b><span>mi történik</span></button>
+        <button role="tab" id="t-4b" aria-controls="p-4b" aria-selected="false" tabindex="-1"><b>Gyakorlat</b><span>kóddal, számokkal</span></button>
+        <button role="tab" id="t-4c" aria-controls="p-4c" aria-selected="false" tabindex="-1"><b>Kutatói szint</b><span>forrásokkal</span></button>
+      </div>
+      <div role="tabpanel" id="p-4a" aria-labelledby="t-4a">
+<p>Írtál egy meghívót, és háromszor átolvastad. A barátod első ránézésre észreveszi, hogy rossz a dátum. Te azért nem láttad, mert azt olvastad, amit írni akartál.</p>
+<p>A nyelvi modelleknél hasonló a helyzet. Ha ugyanazt a modellt ugyanabban a beszélgetésben megkéred, hogy nézze át a munkáját, gyakran megerősíti, amit korábban írt. <a class="ref" href="#ref-13">[13]</a> Egy friss kontextussal induló ellenőrző nem látja az első válaszhoz vezető érvelést, ezért várhatóan kevésbé kötődik hozzá.</p>
+<p>Van azonban egy csapda. Ha két ember ugyanabból a hibás tankönyvből tanult, hiába kérdezed meg mindkettőt. Két ágens is hordozhat közös tévedést, főleg, ha ugyanaz a modell, vagy ugyanabból a téves forrásból dolgozik. Ilyenkor az egyetértésük nem bizonyíték.</p>
+<p>A legjobb ellenőrzés ezért nem egy másik vélemény, hanem egy <b>külső tény</b>: a program lefut-e, a számok összege kijön-e, a hivatkozott oldal tényleg azt írja-e.</p>
+<div class="note"><b>Kérdés, amelyet érdemes feltenni:</b> mit lát az ellenőrző, amit a készítő nem látott? Ha a válasz „semmit”, az ellenőrzés valószínűleg keveset ér.</div>
+      </div>
+      <div role="tabpanel" id="p-4b" aria-labelledby="t-4b" hidden>
+<p>A kísérletben 1000 válaszból 200 hibás. A hibák egy része <em>közös vakfolt</em>: ezeket egyik ellenőrző sem veszi észre, mert ugyanúgy tévednek. A többit minden ellenőrző egymástól függetlenül, 70% eséllyel fogja meg. Ha bármelyik ellenőrző jelez, a választ félretesszük.</p>
+<div class="demo" id="dver">
+  <h4>Kísérlet: hány ellenőrző elég?</h4>
+  <p class="hint">Előbb növeld az ellenőrzők számát nulla vakfolt mellett, aztán állítsd a vakfoltot 40%-ra, és próbáld újra.</p>
+  <div class="ctrl"><div class="sv"><label for="vm">Ellenőrzők száma</label><output id="vmv" for="vm"></output></div><input type="range" id="vm" min="0" max="8" value="2"></div>
+  <div class="ctrl"><div class="sv"><label for="vr">Közös vakfolt a hibák között</label><output id="vrv" for="vr"></output></div><input type="range" id="vr" min="0" max="100" step="5" value="30"></div>
+  <svg class="plot" id="vplot" role="img" aria-label=""></svg>
+  <div class="legend"><span><i style="--c:var(--gold);--h:3px"></i>átcsúszó hiba</span><span><i style="--c:var(--alert);--h:2px;--st:dashed"></i>a közös vakfolt szintje</span><span><i style="--c:var(--q);--h:2px"></i>tévesen félretett jó válasz</span></div>
+  <div class="readout"><div>Átcsúszó hiba<b id="vmiss"></b></div><div>Félretett jó válasz<b id="vfalse"></b></div><div>Hiba az átengedettek között<b id="vrate"></b></div></div>
+  <p class="msg" id="vmsg" role="status"></p>
+  <p class="plotcap">Szemléltető modell, nem mérés. Minden ellenőrző a jó válaszok 5%-át is tévesen hibásnak jelzi, egymástól függetlenül.</p>
+</div>
+<p>Két tanulság: az ellenőrzők számának növelése a közös vakfoltnál megáll, a téves riasztások viszont tovább gyűlnek, mert itt egyetlen jelzés is elég a félretételhez. A vakfolton csak egy <em>másfajta</em> ellenőrzés segíthet, a hetedik egyforma nem.</p>
+<ol>
+<li><b>Előbb a gépi ellenőrzés.</b> Teszt, séma, összeg, élő hivatkozás. Ezek nem hisznek el semmit.</li>
+<li><b>Friss kontextus.</b> Az ellenőrző az eredményt és a forrást kapja meg, a készítő érvelését ne.</li>
+<li><b>Cáfolat a feladat.</b> „Keress okot, amiért ez téves” jobb megbízás, mint „nézd meg, jó-e”.</li>
+<li><b>Eltérő szempontok.</b> Az egyik a számokat, a másik a forrásokat, a harmadik az érthetőséget nézze.</li>
+<li><b>Mérd az ellenőrzőt is.</b> Rejts el néhány ismert hibát, és nézd meg, hányat talál meg.</li>
+</ol>
+<pre class="py" data-name="az ellenőrző próbája">def ellenorzo_probaja(ellenorzo, jo_peldak, hibas_peldak):
+    """Ismert hibákkal mérjük, mennyit ér az ellenőrző."""
+    megfogott = sum(ellenorzo(p) == "HIBAS" for p in hibas_peldak)
+    teves_riasztas = sum(ellenorzo(p) == "HIBAS" for p in jo_peldak)
+    return {
+        "megfogott_arany": megfogott / len(hibas_peldak),
+        "teves_riasztas": teves_riasztas / len(jo_peldak),
+    }
+
+# Ha egy ellenőrző mindent jóváhagy, a megfogott arány 0.
+# Ha mindent elutasít, 1, de a téves riasztás is 1.
+# A két számot mindig együtt nézd.</pre>
+      </div>
+      <div role="tabpanel" id="p-4c" aria-labelledby="t-4c" hidden>
+<p>A kísérlet képlete: ha a hibák aránya <span class="m">e</span>, a közös vakfolt <span class="m">ρ</span>, egy ellenőrző találati esélye <span class="m">d</span>, az ellenőrzők száma <span class="m">m</span>, akkor az átcsúszó hibák aránya</p>
+<p class="eq">e <span class="rm">· [</span>ρ <span class="rm">+ (1 −</span> ρ<span class="rm">)(1 −</span> d<span class="rm">)</span><sup>m</sup><span class="rm">]</span></p>
+<p>Ha <span class="m">m</span> nő, a második tag eltűnik, és <span class="m">e · ρ</span> marad. A valóságban a függés nem ilyen éles: a hibák különböző mértékben közösek.</p>
+<p>Hogy a közös tévedés valós jelenség, arra nagy mintás mérés is van. Egy több mint 350 nyelvi modellre kiterjedő vizsgálat egyik, 71 modellt tartalmazó adatsorán két modell átlagosan az esetek kb. 60%-ában <em>ugyanazt</em> a rossz választ adta, amikor mindkettő tévedett. Véletlen választásnál ez csak egyharmad lenne. A közös fejlesztő és architektúra növelte az együttjárást, de a nagyobb, pontosabb modellek hibái eltérő architektúra és fejlesztő mellett is erősen együtt jártak. <a class="ref" href="#ref-14">[14]</a> Egy másik modell bevonása tehát segíthet, de nem garantál függetlenséget.</p>
+<p>Az önellenőrzésről egy 2023-as tanulmány azt találta, hogy külső visszajelzés nélkül a modellek nehezen javítják ki a saját következtetési hibáikat, és a teljesítményük időnként romlik is. <a class="ref" href="#ref-13">[13]</a> Az értékelő szerepben egy további torzítás is megjelenik: egyes modellek felismerik és előnyben részesítik a saját szövegüket. <a class="ref" href="#ref-15">[15]</a></p>
+<p>Van kedvezőbb eredmény is: több modellpéldány többkörös vitája javította a számolási, a stratégiai és a tényszerűségi feladatok eredményét. <a class="ref" href="#ref-16">[16]</a> Az önellenőrzésről szóló, fent idézett tanulmány szerzői azonban ezt az eljárást is megismételték egy számolási feladatsoron, ugyanazzal a prompttal. A vita ott is jobb volt az egyetlen válasznál, de azonos számú válasz mellett elmaradt az egyszerű többségi szavazástól (kilenc válasznál 83,0% a 88,2%-kal szemben). <a class="ref" href="#ref-13">[13]</a> A nyereség nagy részét tehát a több próbálkozás is magyarázhatja, nem maga a vita. Hogy a te feladatodon mi segít, azt a fenti próbával tudod megmérni.</p>
+      </div>
+    </div>
+    <div class="quiz" data-level="4"></div>
+  </div>
+</section>
+
+<section class="level" id="szint-5" data-level="5" aria-labelledby="h-5">
+  <header class="lvl">
+    <div class="numeral" aria-hidden="true">5</div>
+    <div>
+      <p class="lvl-meta">5. szint az 5-ből · kb. 15 perc · három mélységben · szintzáró kvíz</p>
+      <h2 id="h-5">Ultracode: amikor a rendszer osztja ki a munkát</h2>
+      <p class="lvl-goal"><b>Cél:</b>megérteni, mit kapcsol be egy ilyen mód, mikor éri meg, és milyen korlátokat érdemes mellé tenni.</p>
+      <p class="lock" hidden><span class="lock-text"></span></p>
+    </div>
+  </header>
+  <div class="lvl-body">
+    <p class="lead-p">Az eddigi szinteken te döntötted el, hogy kell-e több ágens. Az ultracode nevű beállításnál ezt a döntést is a rendszerre bízod.</p>
+    <div class="depth">
+      <div role="tablist" aria-label="Mélység">
+        <button role="tab" id="t-5a" aria-controls="p-5a" aria-selected="true"><b>Egyszerűen</b><span>mi történik</span></button>
+        <button role="tab" id="t-5b" aria-controls="p-5b" aria-selected="false" tabindex="-1"><b>Gyakorlat</b><span>kóddal, számokkal</span></button>
+        <button role="tab" id="t-5c" aria-controls="p-5c" aria-selected="false" tabindex="-1"><b>Kutatói szint</b><span>forrásokkal</span></button>
+      </div>
+      <div role="tabpanel" id="p-5a" aria-labelledby="t-5a">
+<p>Az <b>ultracode</b> nem új modell és nem általános szakszó, hanem egy konkrét programozó ágens beállítása. Ha bekapcsolod, a rendszer minden érdemi feladatnál magától workflow-t tervez, és alágensek között osztja szét a munkát; nem várja meg, hogy külön kérd. <a class="ref" href="#ref-19">[19]</a></p>
+<p>Olyan, mintha a cukrászdában azt mondanád: „minden nagyobb rendelésnél hívj be segítőket, és valaki kóstolja is meg, mielőtt kiadjuk”. Egy esküvői tortánál jó döntés. Egy kávénál fölösleges.</p>
+<p>Amit cserébe adsz: a feladatok több tokent használnak, és tovább tartanak, mint workflow nélkül. <a class="ref" href="#ref-19">[19]</a></p>
+<div class="tbl"><table><thead><tr><th scope="col">Inkább igen</th><th scope="col">Inkább nem</th></tr></thead><tbody><tr><td>sok független részt kell átnézni</td><td>egy apró, jól körülírt módosítás</td></tr><tr><td>a hiba drága, és az ellenőrzés megoldható</td><td>gyors kérdés, amelyre egy válasz elég</td></tr><tr><td>több forrást kell egymással összevetni</td><td>a részek szorosan egymásra épülnek</td></tr></tbody></table></div>
+<div class="note warn"><b>Gyorsan változó rész.</b> Ez a szint a 2026. decemberi hivatalos leírást követi. A beállítás neve, elérhetősége és működése változhat, ezért használat előtt nézd meg az aktuális dokumentációt.</div>
+      </div>
+      <div role="tabpanel" id="p-5b" aria-labelledby="t-5b" hidden>
+<p>A dokumentáció szerint kétféleképpen kérhetsz workflow-t: <a class="ref" href="#ref-19">[19]</a></p>
+<ul>
+<li><b>Egyetlen feladatra.</b> Az <code>ultracode</code> szó a kérésben, vagy egyszerűen annyi: „használj workflow-t”. A következő kérésre már nem vonatkozik.</li>
+<li><b>Az egész munkamenetre.</b> A <code>/effort ultracode</code> parancs kapcsolja be, a <code>/effort ultracode off</code> kapcsolja ki. Ettől a rendszer minden érdemi feladatnál maga mérlegel. Beállításfájlban tartósan is megadható, ilyenkor minden új munkamenet így indul. <a class="ref" href="#ref-20">[20]</a></li>
+</ul>
+<p>A workflow itt egy program, amelyet a modell ír meg az adott feladatra, és egy futtatókörnyezet hajt végre. A sorrendet, az elágazásokat és a köztes eredményeket a program tartja kézben, a fő beszélgetésbe csak a végeredmény kerül vissza. <a class="ref" href="#ref-19">[19]</a> Vagyis a 2. és a 3. szint ötlete találkozik: a tervet modell készíti, a végrehajtás kötött, és a fő kontextus tiszta marad.</p>
+<p>A szerkezet leegyszerűsítve:</p>
+<pre class="py" data-name="keresés, majd ellenőrzés (vázlat)">SZEMPONTOK = ["számok", "források", "érthetőség"]
+
+def atnezes(szoveg):
+    # 1. szempontonként egy kereső, egyszerre futnak
+    jelzesek = parhuzamosan(
+        lambda sz: alagens(f"Keress hibákat, listában. Szempont: {sz}", szoveg),
+        SZEMPONTOK)
+
+    # 2. a listák összefűzése és szűrése sima kód, nem modell
+    egyedi = ismetlodes_nelkul(j for lista in jelzesek for j in lista)
+
+    # 3. friss kontextusú ellenőrző, a feladata a CÁFOLAT
+    return [j for j in egyedi
+            if alagens("Próbáld megcáfolni.", j, szoveg) != "MEGCAFOLVA"]</pre>
+<p>Mielőtt bekapcsolod, érdemes végigmenni ezen:</p>
+<ol>
+<li><b>Próbáld ki kicsiben.</b> Egy mappa vagy egy szűk kérdés megmutatja, mennyit fogyaszt.</li>
+<li><b>Állíts felső határt.</b> Mennyi időt, hány ágenst, mekkora keretet szánsz rá?</li>
+<li><b>Válaszd külön az olvasást és az írást.</b> Az átnézés nyugodtan futhat párhuzamosan; ugyanazt a fájlt ne írja egyszerre két ágens.</li>
+<li><b>Mondd meg, mi számít késznek.</b> Lefutó teszt, élő hivatkozás, egyező összeg.</li>
+<li><b>Kapcsold ki,</b> amikor visszatérsz az apró feladatokhoz.</li>
+</ol>
+<div class="note warn"><b>Kevesebb a figyelmeztetés.</b> A leírás szerint bekapcsolt ultracode mellett három ellenőrzés marad el. Nem jelenik meg a nagy futásokra figyelmeztető jelzés, amely alapbeállításnál 25-nél több ágens vagy 1,5 millió token fölötti becslés esetén látszana. A munkamenet korlátja nem vonatkozik a közvetlenül, workflow nélkül indított alágensek számára. Automatikus engedélymódban pedig az első workflow indítása előtt sem kér jóváhagyást. <a class="ref" href="#ref-19">[19]</a> A fogyasztást tehát neked kell figyelned.</div>
+      </div>
+      <div role="tabpanel" id="p-5c" aria-labelledby="t-5c" hidden>
+<p>Egy ilyen mód három, korábban külön vizsgált ötletet köt össze: a munka szétosztását külön kontextusokba, a kötött végrehajtást és a független ellenőrzést. Az elsőhöz és a harmadikhoz mérések is tartoznak, de ezek nem erről a beállításról szólnak; a kötött végrehajtás hasznára itt nem hozunk külön mérést.</p>
+<ul>
+<li>A szétosztás hasznát széles, jól osztható kutatási feladatokon mérték, a fejlesztő saját tesztjén. <a class="ref" href="#ref-10">[10]</a></li>
+<li>Az ellenőrzés hiányosságai a többágenses rendszerek dokumentált hibacsoportjai közé tartoznak. <a class="ref" href="#ref-12">[12]</a></li>
+<li>A közös tévedések korlátozzák, mennyit ér még egy hasonló ellenőrző. <a class="ref" href="#ref-14">[14]</a></li>
+</ul>
+<p>Az ultracode hatásáról az anyag készítésekor nem találtunk független, összehasonlító mérést. Hogy a te feladataidon jobb eredményt ad-e, és mennyiért, azt neked érdemes megmérned. Egy egyszerű terv:</p>
+<ol>
+<li>Válassz 10–20 valódi feladatot, amelynél el tudod dönteni, jó lett-e az eredmény.</li>
+<li>Futtasd mindet mindkét módon, többször, azonos modellel.</li>
+<li>Jegyezd fel a sikert, a tokent, az időt és azt, mennyit kellett utána javítanod.</li>
+<li>A sikerarány mellé számold ki az <em>egy sikeres feladatra jutó költséget</em> is.</li>
+</ol>
+<p>Az értékelő lehetőleg ne tudja, melyik módszer eredményét látja. Kis mintán a különbség könnyen véletlen, ezért ne egyetlen látványos futás alapján dönts.</p>
+<p>Nyitott kérdés, hogy a szervezés mekkora része marad fontos, ahogy a modellek egyedül is hosszabb feladatokat oldanak meg. Elképzelhető, hogy a ma külön megírt lépések egy részére később nem lesz szükség. A megállási feltétel, az engedély és a mérés ettől még valószínűleg kelleni fog.</p>
+      </div>
+    </div>
+    <div class="quiz" data-level="5"></div>
+  </div>
+</section>
+
+<section class="kit-sec" id="glosszarium" aria-labelledby="h-gl">
+  <h2 id="h-gl">Glosszárium</h2>
+  <dl class="gloss full">
+    <div><dt><b>Alágens</b><span>subagent</span></dt><dd>Olyan ágens, amelyet egy másik ágens indít egy részfeladatra. Saját, üres kontextussal kezd, és jellemzően csak az eredményt adja vissza.</dd></div>
+    <div><dt><b>Ágens</b><span>agent</span></dt><dd>Rendszer, amelyben a modell maga irányítja a lépéseit és az eszközhasználatát, egy cél eléréséig vagy egy megállási feltételig.</dd></div>
+    <div><dt><b>Emberi jóváhagyás</b><span>human in the loop</span></dt><dd>Pont a folyamatban, ahol a rendszer megáll, és egy ember dönt a folytatásról.</dd></div>
+    <div><dt><b>Eszközhívás</b><span>tool call</span></dt><dd>A modell szövegként leírt kérése egy művelet elvégzésére. A végrehajtás a keretprogram dolga.</dd></div>
+    <div><dt><b>Harness</b><span>keretprogram</span></dt><dd>A modellt körülvevő program: eszközöket ad, engedélyeket kezel, összeállítja a kontextust, és megállítja a ciklust.</dd></div>
+    <div><dt><b>Kontextus</b><span>context window</span></dt><dd>Az a szöveg, amelyet a modell egy lépésnél lát. A mérete véges, tokenben mérjük.</dd></div>
+    <div><dt><b>Közös vakfolt</b><span>correlated errors</span></dt><dd>Olyan hibák, amelyeket több modell vagy ellenőrző ugyanúgy követ el, ezért egymásban nem veszik észre őket.</dd></div>
+    <div><dt><b>Token</b></dt><dd>Szövegdarabka, gyakran egy szó vagy szórészlet. Ebben mérjük a kontextus méretét és a felhasználást.</dd></div>
+    <div><dt><b>Tömörítés</b><span>compaction</span></dt><dd>A korábbi kontextus helyettesítése összefoglalóval, hogy legyen hely a folytatásra. Részletek veszhetnek el benne.</dd></div>
+    <div><dt><b>Ultracode</b></dt><dd>Egy programozó ágens beállítása, amely mellett a rendszer az érdemi feladatokhoz magától workflow-t tervez.</dd></div>
+    <div><dt><b>Workflow</b><span>munkafolyamat</span></dt><dd>Előre meghatározott lépéssor. A sorrendet kód tartja kézben, az egyes lépéseket végezheti modell.</dd></div>
+  </dl>
+</section>
+
+<section class="kit-sec" id="irodalom" aria-labelledby="h-ir">
+  <h2 id="h-ir">Irodalom</h2>
+  <p class="ui">A számok a szövegbeli [n] jelölésekre utalnak. A termékleírások a megnyitás napján érvényes állapotot mutatják.</p>
+  <ol class="refs">
+    <li id="ref-1"><span class="rn">[1]</span><p>Yao, S. és tsai. (2023): <cite>ReAct: Synergizing Reasoning and Acting in Language Models.</cite> ICLR 2023. arXiv:2210.03629. <span class="id"><a href="https://arxiv.org/abs/2210.03629">arxiv.org/abs/2210.03629</a></span></p></li>
+    <li id="ref-2"><span class="rn">[2]</span><p>Schick, T. és tsai. (2023): <cite>Toolformer: Language Models Can Teach Themselves to Use Tools.</cite> arXiv:2302.04761. <span class="id"><a href="https://arxiv.org/abs/2302.04761">arxiv.org/abs/2302.04761</a></span></p></li>
+    <li id="ref-3"><span class="rn">[3]</span><p>Yang, J. és tsai. (2024): <cite>SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering.</cite> arXiv:2405.15793. <span class="id"><a href="https://arxiv.org/abs/2405.15793">arxiv.org/abs/2405.15793</a></span></p></li>
+    <li id="ref-4"><span class="rn">[4]</span><p>Anthropic (2024): <cite>Building effective agents.</cite> <span class="id"><a href="https://www.anthropic.com/engineering/building-effective-agents">anthropic.com/engineering/building-effective-agents</a></span></p></li>
+    <li id="ref-5"><span class="rn">[5]</span><p>Claude Code Docs (2026): <cite>How Claude Code works.</cite> Megnyitva: 2026. december 27. <span class="id"><a href="https://code.claude.com/docs/en/how-claude-code-works">code.claude.com/docs/en/how-claude-code-works</a></span></p></li>
+    <li id="ref-6"><span class="rn">[6]</span><p>Anthropic (2025): <cite>Effective harnesses for long-running agents.</cite> <span class="id"><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">anthropic.com/engineering/effective-harnesses-for-long-running-agents</a></span></p></li>
+    <li id="ref-7"><span class="rn">[7]</span><p>Liu, N. F. és tsai. (2024): <cite>Lost in the Middle: How Language Models Use Long Contexts.</cite> TACL 12:157–173. arXiv:2307.03172. <span class="id"><a href="https://arxiv.org/abs/2307.03172">arxiv.org/abs/2307.03172</a></span></p></li>
+    <li id="ref-8"><span class="rn">[8]</span><p>Anthropic (2025): <cite>Effective context engineering for AI agents.</cite> <span class="id"><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">anthropic.com/engineering/effective-context-engineering-for-ai-agents</a></span></p></li>
+    <li id="ref-9"><span class="rn">[9]</span><p>Claude Code Docs (2026): <cite>Create custom subagents.</cite> Megnyitva: 2026. december 27. <span class="id"><a href="https://code.claude.com/docs/en/sub-agents">code.claude.com/docs/en/sub-agents</a></span></p></li>
+    <li id="ref-10"><span class="rn">[10]</span><p>Anthropic (2025): <cite>How we built our multi-agent research system.</cite> A cég saját, belső mérései. <span class="id"><a href="https://www.anthropic.com/engineering/multi-agent-research-system">anthropic.com/engineering/multi-agent-research-system</a></span></p></li>
+    <li id="ref-11"><span class="rn">[11]</span><p>Cognition (2025): <cite>Don’t Build Multi-Agents.</cite> <span class="id"><a href="https://cognition.ai/blog/dont-build-multi-agents">cognition.ai/blog/dont-build-multi-agents</a></span></p></li>
+    <li id="ref-12"><span class="rn">[12]</span><p>Cemri, M. és tsai. (2025): <cite>Why Do Multi-Agent LLM Systems Fail?</cite> arXiv:2503.13657. <span class="id"><a href="https://arxiv.org/abs/2503.13657">arxiv.org/abs/2503.13657</a></span></p></li>
+    <li id="ref-13"><span class="rn">[13]</span><p>Huang, J. és tsai. (2024): <cite>Large Language Models Cannot Self-Correct Reasoning Yet.</cite> ICLR 2024. arXiv:2310.01798. <span class="id"><a href="https://arxiv.org/abs/2310.01798">arxiv.org/abs/2310.01798</a></span></p></li>
+    <li id="ref-14"><span class="rn">[14]</span><p>Kim, E., Garg, A., Peng, K., Garg, N. (2025): <cite>Correlated Errors in Large Language Models.</cite> ICML 2025. arXiv:2506.07962. <span class="id"><a href="https://arxiv.org/abs/2506.07962">arxiv.org/abs/2506.07962</a></span></p></li>
+    <li id="ref-15"><span class="rn">[15]</span><p>Panickssery, A., Bowman, S. R., Feng, S. (2024): <cite>LLM Evaluators Recognize and Favor Their Own Generations.</cite> arXiv:2404.13076. <span class="id"><a href="https://arxiv.org/abs/2404.13076">arxiv.org/abs/2404.13076</a></span></p></li>
+    <li id="ref-16"><span class="rn">[16]</span><p>Du, Y. és tsai. (2023): <cite>Improving Factuality and Reasoning in Language Models through Multiagent Debate.</cite> arXiv:2305.14325. <span class="id"><a href="https://arxiv.org/abs/2305.14325">arxiv.org/abs/2305.14325</a></span></p></li>
+    <li id="ref-17"><span class="rn">[17]</span><p>Yao, S., Shinn, N., Razavi, P., Narasimhan, K. (2024): <cite>τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.</cite> arXiv:2406.12045. <span class="id"><a href="https://arxiv.org/abs/2406.12045">arxiv.org/abs/2406.12045</a></span></p></li>
+    <li id="ref-18"><span class="rn">[18]</span><p>Debenedetti, E. és tsai. (2024): <cite>AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents.</cite> arXiv:2406.13352. <span class="id"><a href="https://arxiv.org/abs/2406.13352">arxiv.org/abs/2406.13352</a></span></p></li>
+    <li id="ref-19"><span class="rn">[19]</span><p>Claude Code Docs (2026): <cite>Orchestrate subagents at scale with dynamic workflows.</cite> Megnyitva: 2026. december 27. <span class="id"><a href="https://code.claude.com/docs/en/workflows">code.claude.com/docs/en/workflows</a></span></p></li>
+    <li id="ref-20"><span class="rn">[20]</span><p>Claude Code Docs (2026): <cite>Model configuration.</cite> Megnyitva: 2026. december 27. <span class="id"><a href="https://code.claude.com/docs/en/model-config">code.claude.com/docs/en/model-config</a></span></p></li>
+  </ol>
+</section>
+
+<p class="m-foot-note">A kódpéldák szemléltető vázlatok, nem futtatható könyvtár: a segédfüggvények (<code>modell</code>, <code>lefuttat</code>, <code>alagens</code> és a többi) a saját rendszeredből jönnek. A kísérletek számai kitalált, szemléltető értékek, nem mérések.</p>
+  </div>
+</div>
+<div class="lesson-wrap"><p class="feedback">Tanításban vagy a munkahelyeden használod? Örülnék, ha megírnád: <a href="mailto:csaplar.d@gmail.com">csaplar.d@gmail.com</a></p></div>
+</main>
+<footer class="foot wrap"><span>© 2026 Csaplár Dániel · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu" rel="license">CC BY-NC-SA 4.0</a> · v1.1</span><span><a href="/az-oldalrol/">Az oldalról</a> · <a href="mailto:csaplar.d@gmail.com?subject=Hibajelz%C3%A9s%3A%20%C3%81gensek">Hibát találtál?</a> · <a href="mailto:csaplar.d@gmail.com">Kapcsolat</a></span></footer>
+
+<script>
+window.KVIZ = {
+ 1: [
+  { q: 'Mit csinál a modell, amikor egy ágens „átírja” a rendelés dátumát?',
+    o: ['Közvetlenül belép a rendelési rendszerbe.', 'Leírja a kért műveletet, amelyet a keretprogram futtat le.', 'Megváltoztatja a saját súlyait az új dátumra.'],
+    a: 1, x: 'A modell kimenete szöveg: egy eszközhívás leírása. A tényleges műveletet a keretprogram végzi, és az eredményt visszaadja a modellnek.' },
+  { q: 'Hol érdemes kikényszeríteni, hogy levél csak jóváhagyással menjen ki?',
+    o: ['A keretprogram kódjában, a küldés előtt.', 'A rendszerprompt első mondatában.', 'A levél szövegében, a címzettnek írva.'],
+    a: 0, x: 'A promptba írt szabályt a modell figyelmen kívül hagyhatja. A kódban lévő feltételt nem tudja megkerülni, mert a küldést nem ő végzi.' },
+  { q: 'A felhasználó elutasít egy műveletet. Mit tegyen a keretprogram?',
+    o: ['Hagyja ki csendben, hogy ne zavarja a modellt.', 'Futtassa le később, amikor senki nem figyel.', 'Adja vissza a modellnek, hogy a műveletet elutasították.'],
+    a: 2, x: 'Az elutasítás is eredmény. Ha a modell nem tud róla, azt hiheti, hogy a lépés sikerült, és hibás állításra építi a folytatást.' }
+ ],
+ 2: [
+  { q: 'Mi a tömörítés fő kockázata egy hosszú munkában?',
+    o: ['Egy fontos részlet kimaradhat az összefoglalóból.', 'A modell elfelejti a tanult nyelveket.', 'A kontextusablak véglegesen kisebb lesz.'],
+    a: 0, x: 'Ami az összefoglalóba nem kerül be, azt a modell onnantól nem látja. A fontos döntéseket ezért érdemes külön fájlban is rögzíteni.' },
+  { q: 'Húsz levelet húsz alágens olvas el, és mindegyik rövid összefoglalót ad vissza. Mi történik, ha minden szöveget csak egyszer számolunk, mint a kísérletben?',
+    o: ['A fő kontextus és az összes token is csökken.', 'A fő kontextus kisebb marad, de összesen több token fogy.', 'A fő kontextus megtelik, de összesen kevesebb token fogy.'],
+    a: 1, x: 'A levelek az alágensek kontextusában maradnak. Minden alágens külön utasítást is kap, ezért így számolva összesen nagyobb a felhasználás. Ha a fő ágens sok lépésben újra feldolgozná a hosszú kontextust, az arány meg is fordulhat.' },
+  { q: 'Melyik munkát a legkockázatosabb egymást nem látó alágensek közt szétosztani?',
+    o: ['Húsz vevői levél témájának kigyűjtését.', 'Tíz hivatkozás működésének ellenőrzését.', 'Egyetlen, egységes hangvételű szöveg megírását.'],
+    a: 2, x: 'Az összehangolt írásnál a részek kimondatlan döntéseken múlnak (stílus, szóhasználat, sorrend). Az olvasás és a gyűjtés könnyebben osztható.' }
+ ],
+ 3: [
+  { q: 'Mi különbözteti meg a workflow-t az ágenstől?',
+    o: ['A workflow-ban soha nincs nyelvi modell.', 'A workflow-ban a kód dönt a következő lépésről, az ágensnél a modell.', 'Az ágens mindig több modellt használ, a workflow csak egyet.'],
+    a: 1, x: 'Mindkettőben lehet nyelvi modell. A különbség az, hogy ki tartja kézben a sorrendet.' },
+  { q: 'Hat független részfeladatot sorban futtatás helyett párhuzamosan végeztetsz el. Mire számíthatsz?',
+    o: ['Rövidebb időre, de nem kevesebb tokenre.', 'Kevesebb tokenre, de hosszabb időre.', 'Rövidebb időre és kevesebb hibára is.'],
+    a: 0, x: 'Ugyanannyi munka készül el rövidebb idő alatt, és az alágensek utasításai még hozzá is adnak. A hibák számát a párhuzamosítás önmagában nem csökkenti.' },
+  { q: 'A munka 80%-a osztható szét. Legfeljebb mekkora a gyorsulás, akárhány ágens dolgozik?',
+    o: ['Nyolcvanszoros.', 'Nincs felső határa.', 'Ötszörös.'],
+    a: 2, x: 'A maradék 20% mindig sorban fut: 1 / 0,2 = 5. A kiosztás többletidejével számolva a valóságban ennél is kevesebb.' }
+ ],
+ 4: [
+  { q: 'Öt egyforma ellenőrző egybehangzóan jónak talált egy állítást. Mit tudsz biztosan?',
+    o: ['Hogy az állítás igaz.', 'Hogy nem találtak benne hibát.', 'Hogy a hibáik függetlenek egymástól.'],
+    a: 1, x: 'Ha ugyanaz a vakfoltjuk, mind az öt ugyanúgy tévedhet. Az egyetértés csak annyit ér, amennyire az ellenőrzők tényleg mást látnak.' },
+  { q: 'A hibák 30%-a közös vakfolt, és egyetlen jelzés is elég ahhoz, hogy egy választ félretegyünk. Mire vezet, ha egyre több egyforma ellenőrzőt adsz hozzá?',
+    o: ['Az átcsúszó hibák aránya a nulláig csökken.', 'A téves riasztások száma fokozatosan eltűnik.', 'A hibák 30%-a így is átcsúszik, a téves riasztás pedig nő.'],
+    a: 2, x: 'A közös vakfoltba eső hibákat egyik sem látja, akárhányan vannak. A jó válaszokra viszont minden új ellenőrző adhat téves jelzést.' },
+  { q: 'Honnan tudod meg, mennyit ér egy ellenőrző ágens?',
+    o: ['Ismert hibás és jó példákon megméred, mit jelez.', 'Megkérdezed tőle, mennyire biztos a döntésében.', 'Megszámolod, hány választ hagyott jóvá eddig.'],
+    a: 0, x: 'Két szám kell: a megfogott hibák és a téves riasztások aránya. Csak az egyik félrevezető, mert egy mindent elutasító ellenőrző is minden hibát „megfog”.' }
+ ],
+ 5: [
+  { q: 'Mi az ultracode?',
+    o: ['Egy konkrét programozó ágens beállítása.', 'Egy új, nagyobb nyelvi modell neve.', 'A többágenses rendszerek általános szakszava.'],
+    a: 0, x: 'Beállítás, amely mellett a rendszer az érdemi feladatoknál magától workflow-t tervez, és alágensek között osztja szét a munkát.' },
+  { q: 'Melyik feladathoz illik a legkevésbé?',
+    o: ['Száz termékleírás ellentmondásainak felkutatása.', 'Egyetlen elírás kijavítása egy mondatban.', 'Egy állítás összevetése sok független forrással.'],
+    a: 1, x: 'Az apró, jól körülírt módosításnál a szervezés többe kerül, mint maga a munka. A másik kettő jól osztható, és érdemes ellenőrizni.' },
+  { q: 'Honnan tudhatod, hogy a te feladataidon megéri-e?',
+    o: ['A több ágens mindig jobb eredményt ad.', 'Egy látványos, jól sikerült futás elég bizonyíték.', 'Ugyanazokat a feladatokat mindkét módon futtatod, és méred a sikert és a költséget.'],
+    a: 2, x: 'A különbség a feladattól függ, és kis mintán könnyen véletlen. A sikerarány mellett az egy sikeres feladatra jutó költség is számít.' }
+ ]
+};
+</script>
+<script src="/assets/tananyag.js"></script>
+<script src="/assets/ait.js"></script>
+<script>
+(function () {
+"use strict";
+var T = window.Tananyag, hu = T.hu, mk = T.mk;
+function $(id) { return document.getElementById(id); }
+function track(el) { el.style.setProperty("--p", ((+el.value - +el.min) / (+el.max - +el.min) * 100) + "%"); }
+
+/* ---- 1. szint: az ágens futása lépésről lépésre ---- */
+(function () {
+  var log = $("loopLog"); if (!log) return;
+  /* w: ki cselekszik; t: mi történik; k: ennyi token kerül a kontextusba; m: modellhívás; e: lefutott eszköz */
+  var START = [
+    { w: "Vevő", t: "„A csütörtöki tortámat szombatra szeretném áttenni. Nagy Anna.”", k: 1200, s: "A keretprogram az üzenet mellé teszi az utasításokat és az eszközök listáját is." },
+    { w: "Modell", t: "Kér egy eszközt: rendelés keresése, név: Nagy Anna.", k: 60, m: 1, s: "Még semmi nem történt, csak egy kérés született." },
+    { w: "Keretprogram", t: "Lefuttatja a keresést. Eredmény: 218-as rendelés, csütörtök 10 óra, 12 szeletes.", k: 240, e: 1, s: "A keresés nem változtat semmin, ezért engedély nélkül mehet." },
+    { w: "Modell", t: "Kér egy eszközt: szabad helyek szombaton.", k: 50, m: 1, s: "A következő lépést az előző eredmény alapján választotta." },
+    { w: "Keretprogram", t: "Lefuttatja a naptárkeresést. Eredmény: szombaton 9 óra szabad.", k: 180, e: 1, s: "Az eredmény visszakerül a modell elé." },
+    { w: "Modell", t: "Kér egy eszközt: a 218-as rendelés átírása szombat 9 órára.", k: 70, m: 1, s: "Ez már változtat valamin, ezért a keretprogram megáll, és téged kérdez." }
+  ];
+  var YES = [
+    { w: "Te", t: "Engedélyezed a módosítást.", k: 0, s: "A döntés a tiéd volt, a modell nem tudta volna megkerülni." },
+    { w: "Keretprogram", t: "Lefuttatja a módosítást. Eredmény: sikeres, szombat 9 óra.", k: 90, e: 1, s: "Csak most változott meg a rendelés." },
+    { w: "Modell", t: "„Kedves Anna, a tortáját szombaton 9 órától veheti át.” Nem kér több eszközt.", k: 80, m: 1, s: "Kész: a modell nem kért új eszközt, ezért a ciklus leáll." }
+  ];
+  var NO = [
+    { w: "Te", t: "Elutasítod a módosítást.", k: 0, s: "A rendelés nem változott." },
+    { w: "Keretprogram", t: "Visszaírja a modellnek: a műveletet elutasították.", k: 40, s: "Az elutasítás is eredmény, a modellnek tudnia kell róla." },
+    { w: "Modell", t: "„Kedves Anna, az időpontot most nem tudtam módosítani, a rendelése továbbra is csütörtök 10 órára szól.” Nem kér több eszközt.", k: 90, m: 1, s: "Kész, módosítás nélkül. A modell nem állítja, hogy átírta a rendelést." }
+  ];
+  var i, seq, calls, tools, ctx;
+  var next = $("loopNext"), yes = $("loopYes"), no = $("loopNo");
+  function show() {
+    $("loopCalls").textContent = calls; $("loopTools").textContent = tools; $("loopCtx").textContent = hu(ctx, 0) + " token";
+    var ask = seq === START && i === START.length, end = seq !== START && i === seq.length;
+    next.hidden = ask || end; yes.hidden = no.hidden = !ask;
+  }
+  function step() {
+    var s = seq[i++], li = document.createElement("li"), b = document.createElement("b");
+    b.textContent = s.w; li.appendChild(b); li.appendChild(document.createTextNode(" " + s.t));
+    li.setAttribute("data-who", s.w); log.appendChild(li);
+    calls += s.m || 0; tools += s.e || 0; ctx += s.k;
+    $("loopMsg").textContent = s.s; show();
+  }
+  function reset() { log.textContent = ""; i = 0; seq = START; calls = tools = ctx = 0; $("loopMsg").textContent = "Az első lépés a vevő üzenete."; show(); }
+  function pick(branch) { seq = branch; i = 0; step(); next.focus(); }
+  next.addEventListener("click", function () { step(); if (next.hidden) (yes.hidden ? $("loopReset") : yes).focus(); });
+  yes.addEventListener("click", function () { pick(YES); });
+  no.addEventListener("click", function () { pick(NO); });
+  $("loopReset").addEventListener("click", function () { reset(); next.focus(); });
+  reset();
+})();
+
+/* ---- 2. szint: fő kontextus és összes token (szemléltető modell, ezer token) ---- */
+(function () {
+  var d = $("cdocs"), l = $("clen"); if (!d) return;
+  var WINDOW = 200, BASE = 10, BRIEF = 3, SUM = 0.3;
+  function upd() {
+    var n = +d.value, k = +l.value; track(d); track(l);
+    $("cdocsv").textContent = n; $("clenv").textContent = k;
+    var own = BASE + n * k, sub = BASE + n * SUM, tot = sub + n * (BRIEF + k + SUM);
+    [[own, 1], [sub, 2]].forEach(function (p) {
+      $("cbar" + p[1]).style.width = Math.min(100, p[0] / WINDOW * 100) + "%";
+      $("cout" + p[1]).textContent = Math.round(p[0] / WINDOW * 100) + "%";
+    });
+    $("cb1").classList.toggle("low", own > WINDOW);
+    $("ctot1").textContent = hu(own, 0) + " ezer"; $("ctot2").textContent = hu(tot, 0) + " ezer";
+    $("cmsg").textContent = own > WINDOW ? "Egyben már nem fér be: tömöríteni vagy szétosztani kell."
+      : own > WINDOW / 2 ? "Befér, de az ablak több mint fele már foglalt, nagyrészt nyers levelekkel."
+      : "Kényelmesen befér. Ennyi anyagnál az alágensek haszna kisebb.";
+  }
+  d.addEventListener("input", upd); l.addEventListener("input", upd); upd();
+})();
+
+/* ---- 3. szint: három szervezési mód (szemléltető modell) ---- */
+(function () {
+  var N = $("fn"), C = $("fc"); if (!N) return;
+  var WORK = 40, CHECK = 30, PLAN = 10, SUMT = 20, KW = 10, KC = 6, KB = 3, KS = 4, ERR = 0.1, CATCH = 0.7;
+  function time(s) { return s < 60 ? s + " mp" : Math.floor(s / 60) + " p" + (s % 60 ? " " + (s % 60) + " mp" : ""); }
+  function upd() {
+    var n = +N.value, c = +C.value; track(N); track(C);
+    $("fnv").textContent = n; $("fcv").textContent = c;
+    var lanes = Math.min(n, c), waves = Math.ceil(n / c);
+    var modes = [
+      { nm: "Sorban", lanes: 1, waves: n, plan: 0, chk: 0, tok: n * KW + KS, err: n * ERR },
+      { nm: "Párhuzamosan", lanes: lanes, waves: waves, plan: PLAN, chk: 0, tok: n * (KW + KB) + KS, err: n * ERR },
+      { nm: "Ellenőrzéssel", lanes: lanes, waves: waves, plan: PLAN, chk: CHECK, tok: n * (KW + KB + KC + KB) + KS, err: n * ERR * (1 - CATCH) }
+    ];
+    modes.forEach(function (m) { m.time = m.plan + m.waves * (WORK + m.chk) + SUMT; });
+    var narrow = window.innerWidth < 600, W = narrow ? 360 : 620, x0 = 6, max = Math.max.apply(null, modes.map(function (m) { return m.time; }));
+    var sc = (W - x0 - 76) / max, LH = 9, y = 4, svg = $("fplot"); svg.textContent = "";
+    modes.forEach(function (m) {
+      mk("text", { x: x0, y: y + 13, class: "c-t" }, svg).textContent = m.nm;
+      y += 20; var h = m.lanes * LH;
+      function rect(t0, dur, yy, hh, cls) { mk("rect", { x: (x0 + t0 * sc).toFixed(1), y: yy, width: Math.max(1, dur * sc - 1.5).toFixed(1), height: hh, class: cls }, svg); }
+      if (m.plan) rect(0, m.plan, y, h - 2, "ag-o");
+      for (var j = 0; j < n; j++) {
+        var lane = j % m.lanes, wave = Math.floor(j / m.lanes), t0 = m.plan + wave * (WORK + m.chk);
+        rect(t0, WORK, y + lane * LH, LH - 2, "ag-w");
+        if (m.chk) rect(t0 + WORK, m.chk, y + lane * LH, LH - 2, "ag-c");
+      }
+      rect(m.time - SUMT, SUMT, y, h - 2, "ag-o");
+      mk("text", { x: x0 + m.time * sc + 5, y: y + h / 2 + 4, class: "c-t" }, svg).textContent = time(m.time);
+      y += h + 14;
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + y);
+    svg.setAttribute("aria-label", "Idősávok: " + modes.map(function (m) { return m.nm.toLowerCase() + " " + time(m.time); }).join(", ") + ".");
+    $("ftab").innerHTML = modes.map(function (m) { return "<tr><th scope=\"row\">" + m.nm + "</th><td>" + time(m.time) + "</td><td>" + hu(m.tok, 0) + " ezer</td><td>" + hu(m.err, 2) + "</td></tr>"; }).join("");
+    var a = modes[0].time, b = modes[1].time;
+    $("fmsg").textContent = n === 1 ? "Egy részfeladatnál a kiosztás csak időt és tokent visz el."
+      : lanes === 1 ? "Ha egyszerre csak egy ágens futhat, a szétosztás nem gyorsít."
+      : "A párhuzamos változat gyorsulása a soroshoz képest " + hu(a / b, 1) + "×, és " + hu((modes[1].tok / modes[0].tok - 1) * 100, 0) + "%-kal több tokent használ.";
+  }
+  N.addEventListener("input", upd); C.addEventListener("input", upd); upd();
+  var w = window.innerWidth; window.addEventListener("resize", function () { if ((w < 600) !== (window.innerWidth < 600)) { w = window.innerWidth; upd(); } });
+})();
+
+/* ---- 4. szint: ellenőrzők és közös vakfolt (szemléltető modell) ---- */
+(function () {
+  var M = $("vm"), R = $("vr"); if (!M) return;
+  var BAD = 200, GOOD = 800, D = 0.7, F = 0.05;
+  function miss(m, r) { return m === 0 ? BAD : BAD * (r + (1 - r) * Math.pow(1 - D, m)); }
+  function fals(m) { return GOOD * (1 - Math.pow(1 - F, m)); }
+  function upd() {
+    var m = +M.value, r = +R.value / 100, k, a = [], b = []; track(M); track(R);
+    $("vmv").textContent = m; $("vrv").textContent = R.value + "%"; R.setAttribute("aria-valuetext", R.value + " százalék");
+    for (k = 0; k <= 8; k++) { a.push([k, miss(k, r)]); b.push([k, fals(k)]); }
+    var P = T.Plot($("vplot"), { xmin: 0, xmax: 8, ymin: 0, ymax: 280, H: 280, xticks: [0, 2, 4, 6, 8], yticks: [0, 100, 200], xlabel: "ellenőrzők száma", ylabel: "válasz (db)" });
+    P.seg(0, BAD * r, 8, BAD * r, "c-err c-dash"); P.poly(b, "c-q2"); P.poly(a, "c-gold");
+    P.vline(m, "c-now"); P.dot(m, miss(m, r), 5, "f-gold"); P.dot(m, fals(m), 4, "f-q");
+    var mi = miss(m, r), fa = fals(m);
+    $("vplot").setAttribute("aria-label", m + " ellenőrzőnél várhatóan " + Math.round(mi) + " hiba csúszik át, és " + Math.round(fa) + " jó válasz kerül félre.");
+    $("vmiss").textContent = Math.round(mi) + " / " + BAD; $("vfalse").textContent = Math.round(fa) + " / " + GOOD;
+    $("vrate").textContent = hu(mi / (mi + GOOD - fa) * 100, 1) + "%";
+    $("vmsg").textContent = m === 0 ? "Ellenőrzés nélkül minden hiba átcsúszik."
+      : r === 1 ? "Ha minden hiba közös vakfolt, az ellenőrzők semmit nem fognak meg, csak téves riasztást adnak."
+      : miss(m - 1, r) - mi < 5 ? "Az utolsó ellenőrző már 5-nél kevesebb hibát fogott meg, és " + Math.round(fa - fals(m - 1)) + " további jó választ tett félre."
+      : "Az utolsó ellenőrző még " + Math.round(miss(m - 1, r) - mi) + " hibát fogott meg.";
+  }
+  M.addEventListener("input", upd); R.addEventListener("input", upd); upd();
+  var w = window.innerWidth; window.addEventListener("resize", function () { if ((w < 600) !== (window.innerWidth < 600)) { w = window.innerWidth; upd(); } });
+})();
+})();
+</script>
+<!-- ────────────────────────────────────────────────────────────────
+     GoatCounter — süti nélküli, IP-tárolás nélküli látogatásszámláló.
+     Nem gyűjt személyes adatot; a tanulási haladás és a kvízeredmények
+     végig a böngésző helyi tárolójában maradnak. Szintteljesítéskor
+     csak egy névtelen esemény megy (kviz/<anyag>/szint-<n>).
+     A statisztika: https://csaplard.goatcounter.com/
+     ──────────────────────────────────────────────────────────────── -->
+<script data-goatcounter="https://csaplard.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
