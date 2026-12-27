@@ -81,9 +81,10 @@ function offsetFor(w) {
 async function boot() {
   try {
     const { mountModel } = await import("./scene.js");
-    model = mountModel(host, { labels: LAB, offsetX: offsetFor });
+    model = mountModel(host, { labels: LAB, offsetX: offsetFor, onAutoPause: () => showMotion(true) });
     host.classList.add("ready");
-  } catch (e) { host.classList.add("no-webgl"); console.warn(e); return; }
+  } catch (e) { host.classList.add("no-webgl"); $("canvas", host)?.remove(); $(".hint", host).hidden = true; console.warn(e); return; }
+  setupMotion();
   setupTilt();
   fitLabels();
 }
@@ -116,6 +117,15 @@ function fitLabels() {
 }
 addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitLabels, 150); });
 if (document.fonts) document.fonts.ready.then(() => fitLabels());
+
+/* ---------- élő mozgás megállítása és indítása ---------- */
+const motion = $("[data-motion]");
+function showMotion(stopped) { motion.classList.toggle("stopped", stopped); $("span", motion).textContent = stopped ? "Mozgás indítása" : "Mozgás megállítása"; }
+function setupMotion() {
+  if (model.still) return; // csökkentett mozgásnál nincs mit megállítani
+  motion.hidden = false;
+  motion.addEventListener("click", () => { const stop = !motion.classList.contains("stopped"); showMotion(stop); model.pause(stop); });
+}
 
 /* ---------- döntés mobilon: Androidon magától indul, iOS-en kapcsolóval kér engedélyt ---------- */
 function setupTilt() {

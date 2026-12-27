@@ -62,9 +62,9 @@ Szabályok:
 ## Vezérlés (így kell működnie)
 
 - **Egér:** húzással forgat. A sima görgő mindig az oldalt görgeti. Nagyítás: Ctrl/⌘ + görgő, vagy a jobb alsó +/−/↺ gombok. Dupla kattintás: alapnézet.
-- **Érintés:** egy ujj forgat, két ujj csippentve nagyít, dupla koppintás: alapnézet. Érintőképernyőn nincsenek gombok. A modell mobilon csak a képernyő kb. 60%-át foglalja, hogy mellette görgetni lehessen.
+- **Érintés:** egy ujj forgat, két ujj csippentve nagyít, dupla koppintás: alapnézet. Érintőképernyőn nincsenek nagyítógombok, a mozgás gombja ott is megvan. A modell mobilon csak a képernyő kb. 60%-át foglalja, hogy mellette görgetni lehessen.
 - **Billentyű:** a kijelölt modellen a bal/jobb nyíl forgat, a +/− nagyít.
-- **Világos módban nincs talajrács** (`grid.visible = !C.light`), mert zavarja a képet.
+- **Világos módban nincs talajrács** (`floor.visible = !C.light`), mert zavarja a képet.
 - **Elrendezés:** 1280 px-től háromhasábos (szöveg, modell a háttérben, útvonal); a 3D vászon ilyenkor a teljes képernyőszélességet kitölti (`.hero-grid{position:static}`), a hasábok a legfeljebb 1440 px-es középső sávban maradnak, a modell közepét az `offsetFor()` igazítja; alatta egymás alatti (szöveg, modell, útvonal). A határt a CSS (`max-width:1279.98px`) és a JS (`innerWidth`, nem a tároló szélessége) ugyanígy méri.
 - **Címkék és szöveg:** asztali elrendezésben a `fitLabels()` (main.js) megméri a 3D címkék és a bevezető szövegsorainak távolságát, és ha 28 px-nél kevesebb, a képet a szükséges mértékben jobbra tolja (`model.shift`). 1280–1480 px között a kamera kicsit távolabb áll (`viewDist`), hogy a modell a hasábok közé férjen.
 - **Eltolás (pan) nincs,** hogy a modell ne csússzon a szöveg alá. A nagyításnak alsó határa van (`minDistance`) ugyanezért.
@@ -72,8 +72,11 @@ Szabályok:
 
 ## Mozgás
 
-- Nincs folyamatos háttéranimáció. A jelek betöltéskor egyszer felfutnak, utána a jelenet csak interakcióra rajzol újra (`kick()`).
-- `prefers-reduced-motion` esetén a felfutás és a kameraút elmarad, a nézet azonnal vált.
+- A nyitó modell egy token születését játssza le (`stepStory()`): a jel felfut a rétegeken, a kimenet kiválaszt egy szót, a szó visszarepül a bemenetre, és a következő kör már vele indul. A mondat végén rövid szünet, majd elölről. Az oszlopok magassága szemléltető.
+- Az élő mozgás csak akkor fut, ha a modell látszik és a lap előtérben van; egy perc tétlenség után a mondat végén megáll, és a következő mozdulatra folytatódik (`awake()`). Megállítva csak interakcióra rajzol (`kick()`).
+- A „Mozgás megállítása” gomb kötelező (WCAG 2.2.2). Gyenge gépen előbb a felbontás csökken, aztán a mozgás magától megáll (`tuneQuality()`).
+- `prefers-reduced-motion` esetén a kész mondat áll, felfutás, kameraút és gomb nélkül; a nézet azonnal vált.
+- Az ívek egyetlen közös geometriában vannak (egy rajzolási hívás); új ívet az `addCurve()`-vel vegyél fel, a megfelelő csoportba (`GROUPS`).
 
 ## Döntés mobilon (giroszkóp)
 
